@@ -27,7 +27,7 @@ static U32 mixInk(U32 dst,U32 src,int v){
  return 0xff000000|(r<<16)|(g<<8)|b;
 }
 static void paintReview(U32*dst,int pitch,int top,int key){
- const Row*r=&rows[key+24134];
+ const Row*r=reviewRow(key);
  for(int j=10;j<211;j++){
   U32*d=dst+(top+j)*pitch;
   U32 bg=d[200];
@@ -78,11 +78,11 @@ static int optionKey(const U32*src,int pitch,int top){
   }
   value=value*32+digit;
  }
- if(value<24015||value>24120||!rows[value+24134].count||rows[value+24134].kind>82)return -1;
+ if(value<24015||value>24120||!rows[value+24134].count||reviewRow(value)->kind>82)return -1;
  return value;
 }
 static void paintChoice(U32*dst,int pitch,int top,int key){
- const Row*r=rows+24134+key;
+ const Row*r=reviewRow(key);
  for(int y=top+6;y<top+81;y++){
   U32*t=dst+y*pitch;U32 bg=t[150];
   for(int x=151;x<1770;x++)t[x]=bg;

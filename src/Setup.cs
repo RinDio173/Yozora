@@ -16,8 +16,8 @@ using System.Text.RegularExpressions;
 [assembly: AssemblyProduct("Yozora")]
 [assembly: AssemblyCompany("林雕")]
 [assembly: AssemblyCopyright("双语版制作　林雕　|　中文翻译　澄空汉化组　|　注音与词典参考　《魔夜读本》")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 internal sealed partial class Setup:Form {
  const string Game="WITCH ON THE HOLY NIGHT";
  static Image LoadSkin(string name) {
@@ -359,7 +359,7 @@ internal sealed partial class Setup:Form {
  [DllImport("user32.dll")]static extern IntPtr SendMessage(IntPtr hwnd,uint msg,IntPtr a,IntPtr b);
  [DllImport("user32.dll")]static extern uint GetDpiForSystem();
  internal Setup(){
-  Text="魔法使之夜　日中双语补丁   |   Yozora 1.0.0";
+  Text="魔法使之夜　日中双语补丁   |   Yozora 1.0.1";
   StartPosition=FormStartPosition.CenterScreen; FormBorderStyle=FormBorderStyle.None;
   MaximizeBox=false;MinimizeBox=true;ShowIcon=false;
   AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;BackColor=Color.FromArgb(3,31,49);

@@ -201,7 +201,7 @@ internal sealed partial class Patch {
   // are checked on the same path as the staging and backup files.
   ulong available,capacity,free;
   Need(GetDiskFreeSpaceEx(Dir,out available,out capacity,out free),"无法查询游戏目录的可用空间。请检查磁盘和目录权限。");
-  Need(available>=(ulong)parts.Sum(c=>c.Size)+67108864UL,"磁盘空间不足。含章节标题建议预留 2.1 GB，取消标题图后建议预留 400 MB。");
+  Need(available>=(ulong)parts.Sum(c=>c.Size)+67108864UL,"磁盘空间不足。含章节标题建议预留 2.1 GB，取消标题图后建议预留 500 MB。");
   Closed();
   Need(!Exists(store),"备份目录已存在，已停止安装。");
   Directory.CreateDirectory(store);

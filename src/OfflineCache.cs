@@ -63,10 +63,10 @@ internal sealed class OfflineCache {
     void Header(long total,string font) {
         Check(r.ReadUInt32()==0x31464f59);
         byte[] h=Exact(r,56);
-        Check(Encoding.ASCII.GetString(h,0,8)=="YOZORA04"&&I32(h,8)==total);
+        Check(Encoding.ASCII.GetString(h,0,8)=="YOZORA05"&&I32(h,8)==total);
         rows=I32(h,12);items=I32(h,16);hits=I32(h,20);nTiles=I32(h,24);
         pixelSize=I32(h,28);tailSize=I32(h,32);
-        Check(rows==48268&&items>0&&items<=5000000&&hits>=0&&hits<500000&&nTiles>0&&nTiles<=120000);
+        Check(rows==96536&&items>0&&items<=6500000&&hits>=0&&hits<500000&&nTiles>0&&nTiles<=120000);
         Check(pixelSize>0&&tailSize>0&&tailSize<5000000);
         Check(56L+rows*28L+items*12L+hits*12L+nTiles*8L+pixelSize+tailSize==total);
         output.Write(h);
@@ -120,7 +120,7 @@ internal sealed class OfflineCache {
         var lines=new string[2][];
         for(int j=0;j<2;j++){
             lines[j]=new UTF8Encoding(false,true).GetString(data[names[j]]).Split('\n');
-            Check(lines[j].Length==rows/2+1);
+            Check(lines[j].Length==rows/4+1);
         }
         var row=Columns(r,rows,28);
         var itemsData=Columns(r,items,12);
@@ -136,8 +136,8 @@ internal sealed class OfflineCache {
                 Check(style==0||style==3);
                 int lang=style/3;
                 int delta=(packed>>24)&127; if(delta>=64)delta-=128;
-                int lineIndex=i%(rows/2)+delta;
-                Check(lineIndex>=0&&lineIndex<rows/2);
+                int lineIndex=i%(rows/4)+delta;
+                Check(lineIndex>=0&&lineIndex<rows/4);
                 string line=lines[lang][lineIndex];
                 int at=(delta==0?cursor[lang]:0)+((packed>>16)&255);
                 Check(at<line.Length);

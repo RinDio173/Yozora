@@ -131,7 +131,7 @@ static HRESULT mod_SetTexture(IDirect3DDevice9*m,DWORD stage,IDirect3DBaseTextur
  return IDirect3DDevice9_SetTexture(m,stage,tx);
 }
 static void cursorXY(int id,int*cx,int*cy){
- const Row*r=&rows[id];*cx=r->cx;*cy=r->cy;
+ const Row*r=bodyRow(id);*cx=r->cx;*cy=r->cy;
  if(!translation){
   for(U32 i=r->count;i>0;i--){
    const Item*it=&items[r->first+i-1];if(it->style!=0)continue;
@@ -157,7 +157,12 @@ static HRESULT mod_DrawPrimitive(IDirect3DDevice9*m,D3DPRIMITIVETYPE t,UINT off,
      if(unfinished(lastKey)){IDirect3DVertexBuffer9_Release(vb);return S_OK;}
      int x,y;cursorXY(lastKey,&x,&y);
      int a=typeInk[3].value;
-     if(a>0&&a<255){
+     if(pageInk.value<255){
+      for(int i=0;i<4;i++){
+       U32 orig=v[i].color;
+       v[i].color=(orig&0xffffff)|((((orig>>24)*pageInk.value+127)/255)<<24);
+      }
+     }else if(a>0&&a<255){
       /* The marker belongs at a sentence end. Never fly it across the
          Chinese continuation, even on a wide two-line translation. */
       const Row*r=rows+lastKey;x=r->cx;y=r->cy;
@@ -186,7 +191,7 @@ static HRESULT mod_DrawPrimitive(IDirect3DDevice9*m,D3DPRIMITIVETYPE t,UINT off,
 }
 static HRESULT mod_Present(IDirect3DDevice9*d,const RECT*a,const RECT*b,HWND c,const RGNDATA*e){
  frame++;
- if(book&&seenKey>=0&&rows[seenKey].count&&(items[rows[seenKey].first].effect&2)){
+ if(book&&seenKey>=0&&bodyRow(seenKey)->count&&(items[bodyRow(seenKey)->first].effect&2)){
   static DWORD prev;DWORD t=GetTickCount()/92;if(t!=prev){modeSerial++;prev=t;}
  }
  if(book&&!readerUpdated)updateStudy();

@@ -73,7 +73,7 @@ def book_check():
  quads=Counter();evidence=Counter();hits=Counter();nonJP=[];han_zh=[];roman_missed=[];mixed=Counter()
  data=open('build/Yozora.bin','rb');db=mmap.mmap(data.fileno(),0,access=mmap.ACCESS_READ)
  sig,sz,nrow,ni,nh,ng,npix,nui,nt,*rest=F_HEADER.unpack_from(db,0)
- assert sig==b'YOZORA04'and sz==len(db) and nrow==N*2 and rest==[640,222,512,56]
+ assert sig==b'YOZORA05'and sz==len(db) and nrow==N*4 and rest==[640,222,512,56]
  positems=F_HEADER.size+nrow*F_ROW.size
  poshits=positems+F_ITEM.size*ni
  posgly=poshits+F_HIT.size*nh
@@ -119,10 +119,36 @@ def book_check():
     hits.update(x[-1]for x in r0.hits)
     for j,(x,y,xe,ye,vals)in enumerate(r0.hits):
      a1,b1,c1,d1,ix=F_HIT.unpack_from(db,poshits+(hoff+j)*F_HIT.size)
-     assert (a1,b1,c1,d1)==(x,y,xe,ye)and 0<=x<xe<=1535 and 0<=y<ye<=940 and 7<=ix<nt,(k,vals)
+     assert (a1,b1,c1,d1)==(x,y,xe,ye)and 0<=x<xe<=1535 and 0<=y<ye<=940 and 8<=ix<nt,(k,vals)
      assert word_panels.setdefault(vals,ix)==ix
     tg+=len(r0.hits)
    row_count+=1
+ # Verify both additional banks, including the Chinese display marks,
+ # time stamps and the original glyph effects. There must be no empty cues.
+ from compile_db import phases
+ for sec,name in [(2,'chinese'),(3,'chinese_small')]:
+  bank=pickle.load(open(name+'.pkl','rb'))
+  assert set(bank)==set(comp)
+  total=0
+  for k,r0 in bank.items():
+   first,count,hoff,hcount,page,cx,cy,kind,steps=F_ROW.unpack_from(db,F_HEADER.size+(sec*N+k)*F_ROW.size)
+   assert count==len(r0.items)>0 and not hcount and (cx,cy)==r0.cursor and kind==r0.stmt
+   if sec==3:assert 0<kind<=(77 if k>=24015 else 184)
+   expected,times=phases(r0,sec==2 and k<24015)
+   assert steps==expected
+   for j,(face,ch,x,y,w,h,sty,fx)in enumerate(r0.items):
+    a=positems+(first+j)*F_ITEM.size
+    dx,dy,gid,style,eff=F_ITEM.unpack_from(db,a)
+    _,gw,gh=glyphmeta[gid]
+    assert style==sty and sty in (3,4) and eff==fx and db[a+11]==times[j]
+    assert x<=dx<dx+gw<=x+w and y<=dy<dy+gh<=y+h
+    assert 0<=dx and dx+gw<=(kind if sec==2 and kind else 1520 if sec==3 and k>=24015 else 1535)
+    assert 0<=dy and dy+gh<=((77 if k>=24015 else 184)if sec==3 else 405 if kind else 940)
+    if HAN.search(actual(face,ch)):assert face=='Z'
+    if isroman(actual(face,ch)):assert face in 'JIB'
+   total+=count
+  result(name+'_rows',len(bank));result(name+'_glyphs',total)
+  del bank
  result('verified_db_rows',row_count);result('glyph_fonts',dict(quads))
  result('verified_glyph_types',dict(evidence));print('warnings',nonJP[:10],han_zh[:10],roman_missed[:10],mixed.most_common(10),special)
  assert not nonJP and not han_zh and not roman_missed
@@ -179,7 +205,7 @@ def book_check():
  assert not any(v[0] in ('ani','immorta','Aute','futu','nec') for *_,v in records[trig[5210]].hits)
  # Check actual hover selection as well as placement. Nested areas can be
  # in bounds and still lose to another card at every position.
- assert set(word_panels.values())==set(range(7,nt))
+ assert set(word_panels.values())==set(range(8,nt))
  priorities={v:struct.unpack_from('<H',db,pospixels+npix+16*ix+12)[0] for v,ix in word_panels.items()}
  def priority(v):return priorities[v]
  centers=0
@@ -195,7 +221,7 @@ def book_check():
    centers+=1
  result('checked_card_centers',centers)
  result('dictionary_cards',len(hits));result('hit_spans',tg)
- assert len(hits)==nt-7 and tg==nh
+ assert len(hits)==nt-8 and tg==nh
  glosses=sum(n for v,n in hits.items()if expand(v)[3])
  result('definition_spans',glosses);result('reading_only_or_lemma_spans',tg-glosses)
  assert not any('辞書形：' in expand(v)[3]for v in hits)

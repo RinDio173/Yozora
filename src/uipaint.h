@@ -19,7 +19,7 @@ static void panelImage(U32*dest,int pitch,int index,int xx,int yy,int px,int py,
  if(!strength)return;
  static U32 scratch[860*460];
  const Panel*panel=panels+index;
- int isHint=index<7,w=panel->w-2*px,h=panel->h-2*py;
+ int isHint=index<8,w=panel->w-2*px,h=panel->h-2*py;
  int u[860];for(int x=0;x<w;x++)u[x]=isHint?(x*512/w):edgeUV(x,w,640,min(120,w/3));
  const U32*base=isHint?helpSkin:frameSkin;
  xx=max(3,min(1527-w,xx));yy=max(3,min(925-h,yy));
@@ -64,8 +64,8 @@ static void panelImage(U32*dest,int pitch,int index,int xx,int yy,int px,int py,
 }
 static void paintStudy(U32*dest,int stride,const Layer*layer){
  if(!layer->tags.n||layer->tags.key[layer->tags.n-1]!=currentCue)return;
- if(noteType&&hintInk.value){
-  int id=noteType==8?(translation?0:1):noteType==7?(2+rubyMode):(study?5:6);
+ if(noteType&&hintInk.value&&translation==requestedMode){
+  int id=noteType==8?(translation==CHINESE?7:translation?0:1):noteType==7?(2+rubyMode):(study?5:6);
   int width=panels[id].w;
   /* Include the current cue even when it is bound before the dim layers.
      Look for an empty corner; a hint must not cover the current sentence. */
@@ -75,9 +75,9 @@ static void paintStudy(U32*dest,int stride,const Layer*layer){
    for(int j=-1;j<nshown;j++){
     int key=j<0?currentCue:shown[j];
     if(j>=0&&key==currentCue)continue;
-    const Row*r=rows+key;
+    const Row*r=bodyRow(key);
     for(U32 z=r->first;z<r->first+r->count;z++){
-     const Item*v=items+z;const Glyph*g=glyphs+v->gid;
+     const Item*v=items+z;if(!visible(v))continue;const Glyph*g=glyphs+v->gid;
      if(v->y<yy+63&&v->y+g->h>yy-7&&v->x+g->w>xx-7&&v->x<xx+width+7)
       score+=j<0?10000:1;
     }
@@ -87,7 +87,7 @@ static void paintStudy(U32*dest,int stride,const Layer*layer){
   }
   if(best<10000)panelImage(dest,stride,id,x,y,0,0,hintInk.value);
  }
- if(!cardInk.value||!card||cardOwner<0)return;
+ if(translation==CHINESE||!cardInk.value||!card||cardOwner<0)return;
  const Panel*p=panels+card->off;
  /* Lock the geometry for the life of the card, including a keypress that
     hides a tier while the old card is still fading out. */

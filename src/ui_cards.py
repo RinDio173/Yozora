@@ -86,7 +86,7 @@ def expand(vals):
  tr=str.maketrans('“”‘’','「」『』')
  return w.translate(tr),y.translate(tr),pos_label(part),df.translate(tr),lvl,tone,lemma.translate(tr)
 
-NOTES=['F8    日中对照','F8    日文原文','F9    全部注音','F9    仅原作注音','F9    隐藏注音','F10    悬停查词　开','F10    悬停查词　关']
+NOTES=['F8    日中对照','F8    日文原文','F9    全部注音','F9    仅原作注音','F9    隐藏注音','F10    悬停查词　开','F10    悬停查词　关','F8    仅中文']
 @lru_cache(None)
 def font_backup():
  f=ImageFont.truetype(__import__('os').environ['YZ_FONT'],60)

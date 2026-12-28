@@ -320,18 +320,21 @@ def paired_clauses(lines,key):
   assert j+1<len(units),(key,L,target,cum)
   sides.append([(L,units[:j+1]),(L,units[j+1:])])
  return [elem for pair in zip(*sides)for elem in pair]
-def group_units(gr):
+def group_units(gr,chinese=False):
  lines=[]
- for L in ['J','Z']:
+ for L in (['Z'] if chinese else ['J','Z']):
   acc=[]
   for ev in gr:
    for idx,k in enumerate(ev.keys):
-    if L=='Z' and k in SINGLE:continue
+    if L=='Z' and k in SINGLE and not chinese:continue
     if idx and '\n' in ev.ref and ev.trigger!=5464 and (not ev.stem.startswith('nz') or (ev.trigger in (20165,20309,20323,20325) and ev.stem!='nzreview')) and acc and any(it.t.strip() for it in acc):
      lines.append((L,acc));acc=[]
     if idx and k in (11485,11545,20723,20892):
      acc.append(Unit(ev.trigger,k,L,-1,0,EXTERNAL['[ageage]' if k==11545 else '[heart]']))
     us=list_units(k,L,ev.trigger)
+    if chinese and k==3023:
+     # The next shared English line begins with the ellipsis.
+     us=us[:1]
     if k==5465 and acc and not us[0].t.strip():us.pop(0)
     if ev.stem.startswith('nz') or ev.trigger in RIPPLE:
      while us and not us[0].t.strip():us.pop(0)
@@ -386,13 +389,14 @@ def group_units(gr):
 # Single lines set as titles, refrains, invocations or isolated voices in the script.
 # Intentional stage left / right replies and stepped indentation are left intact.
 CENTERED=LATIN_LINES|RIPPLE|{41,72,1407,1408,1409,1434,1435,1468,1469,3924,4296,4927,5274,6201,8565,13788,14946,14947,14948,14949,14956,17112,17115,18514,19630,19631,22099,23637,23932}
-def prepare(lines,S,W,small=False,bubble=False,narrow=False,density=0):
+def prepare(lines,S,W,small=False,bubble=False,narrow=False,density=0,chinese=False):
 
- jp=S;zh=round(S*.865)
+ jp=S;zh=S if chinese else round(S*.865)
  # The two fonts have different ink heights. Set leading separately for
  # continuation, translation and the start of a new paired clause.
  body=not (small or bubble or narrow)
  continuation=round(zh*(.225,.155,.11)[density]) if body else 0
+ if chinese:continuation=round(S*(.33,.27,.2)[density]) if body else round(S*.1)
  paired=max(7,round(S*(.27,.23,.19)[density]))
  laid=[];h=0;line_index=dict(J=0,Z=0)
  for L,units in lines:
@@ -421,8 +425,8 @@ def prepare(lines,S,W,small=False,bubble=False,narrow=False,density=0):
    h+=s+leading+extra+1
  return h,laid
 def dot(v):return '・'==v
-def measure_page(pg,small=False):
- gs=groups(pg);parts=[group_units(g) for g in gs]
+def measure_page(pg,small=False,chinese=False):
+ gs=groups(pg);parts=[group_units(g,chinese) for g in gs]
  blank=[gr[0].gap for gr in gs]
  if not gs:return [],0,0
  W=1440;H=888
@@ -431,7 +435,7 @@ def measure_page(pg,small=False):
  if small:
   W=1500;H=184
   sizes=[44,40,38,36,32,30,28,26,24,22,20,18,16,14,12]
-  if 24015<=pg[0].trigger<24121:H=77;sizes=[30,29,28]
+  if 24015<=pg[0].trigger<24121:H=77;sizes=[40,38,36,34,32,30,28] if chinese else [30,29,28]
  elif pg[0].stem=='wik_select_z':
   H=206;sizes=[40,38,37,36,35,34]
  elif pg[0].stem in ('wik_select_i','wik_select_j'):
@@ -447,7 +451,7 @@ def measure_page(pg,small=False):
   # Reclaim spare vertical leading on a dense page before shrinking its
   # type. Never reduce the clearance reserved for the lookup underline.
   for density in range(1 if small or bubble or narrow else 3):
-   trials=[prepare(part,size,W,small,bubble,narrow,density) for part in parts]
+   trials=[prepare(part,size,W,small,bubble,narrow,density,chinese) for part in parts]
    ht=sum(t[0] for t in trials)
    minspace=2 if bubble or small else (10 if size>=40 else 4)
    if not (small or bubble or narrow):minspace=max(minspace,round(size*(.32,.26,.22)[density]))
@@ -456,7 +460,11 @@ def measure_page(pg,small=False):
   if free>=0:break
  if free<0:raise RuntimeError(('unfit',size,free,pg))
  y=(0 if small else (max(0,(H-ht)//2) if bubble else 7))
- gap=min(free/max(len(parts)-1,1),17)
+ if chinese and not (small or bubble or narrow):
+  # Leave room for a natural first baseline after removing the Japanese tier.
+  head=min(free,30)
+  free-=head;y+=head
+ gap=min(free/max(len(parts)-1,1),10 if chinese else 17)
  free-=gap*(len(parts)-1)
  extras=min(55,free/max(1,sum(blank)))
  y+=min(165,extras*blank[0])
@@ -566,8 +574,8 @@ def lookups(k):
  loanwords.phrase_cards.add(k,src,errata_ja.display(k,spans),lookup,ROWS)
  refine(k,src,lookup)
  return lookup
-def page_records(pg,idx,small=False,report=None):
- layout,size,height=measure_page(pg,small)
+def page_records(pg,idx,small=False,report=None,chinese=False):
+ layout,size,height=measure_page(pg,small,chinese)
  recs={ev.trigger:Record(ev.trigger,idx,stmt=int(ev.stem.startswith('nz'))) for ev in pg if ev.trigger>=0}
  bubble=not small and pg[0].stem.startswith('nz')
  choice=small and 24015<=pg[0].trigger<24121
@@ -645,6 +653,7 @@ def page_records(pg,idx,small=False,report=None):
  if small:return recs,size,height,minratio
  if pg[0].stem.startswith('nz'):
   for r in recs.values():r.stmt=1130 if getattr(pg[0],'bubble',0) in set(range(16,30)) else 797
+ if chinese:return recs,size,height,minratio
  for e in pg:
   if e.trigger<0:continue
   r=recs[e.trigger]

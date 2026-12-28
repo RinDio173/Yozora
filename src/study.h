@@ -7,7 +7,8 @@ static int cardArmed=1;
 static void startStudy(void){
  rubyMode=GetPrivateProfileIntW(L"Display",L"Ruby",0,configPath);
  if(rubyMode<0||rubyMode>2)rubyMode=0;
- translation=!!GetPrivateProfileIntW(L"Display",L"Chinese",1,configPath);
+ requestedMode=GetPrivateProfileIntW(L"Display",L"Chinese",1,configPath);
+ if(requestedMode<0||requestedMode>2)requestedMode=BILINGUAL;
  study=!!GetPrivateProfileIntW(L"Display",L"Hover",1,configPath);
  hoverDelay=GetPrivateProfileIntW(L"Display",L"DelayMs",0,configPath);
  if(hoverDelay<0||hoverDelay>2500)hoverDelay=0;
@@ -82,13 +83,17 @@ static void updateStudy(void){
  if(active){
   if(advance&&unfinished(seenKey)&&now-cues[seenKey].start>55)endCue(seenKey);
   int k=0;
-  if(keys&4){study=!study;rememberMode(L"Hover",study);k=6;}
-  if(keys&2){rubyMode=(rubyMode+1)%3;rememberMode(L"Ruby",rubyMode);k=7;}
-  if(keys&1){translation=!translation;rememberMode(L"Chinese",translation);k=8;}
+  if(requestedMode!=CHINESE&&(keys&4)){study=!study;rememberMode(L"Hover",study);k=6;}
+  if(requestedMode!=CHINESE&&(keys&2)){rubyMode=(rubyMode+1)%3;rememberMode(L"Ruby",rubyMode);k=7;}
+  if(keys&1){
+   requestedMode=(requestedMode+2)%3; /* 1 -> 0 -> 2 -> 1 */
+   if(requestedMode==CHINESE||translation==CHINESE)dropCard();
+   rememberMode(L"Chinese",requestedMode);k=8;
+  }
   if(k){noteType=k;noteUntil=now+1600;setFade(&hintInk,0);layerSerial++;}
   if(lastSeen!=seenKey&&lastSeen>=0){dropCard();cardArmed=0;}
   POINT p;RECT rc;
-  if(!rows[seenKey].kind&&study&&clientPoint(target,&p)&&GetClientRect(target,&rc)&&rc.right>0&&rc.bottom>0){
+  if(translation!=CHINESE&&requestedMode!=CHINESE&&!rows[seenKey].kind&&study&&clientPoint(target,&p)&&GetClientRect(target,&rc)&&rc.right>0&&rc.bottom>0){
    double sc=min(rc.right/1920.,rc.bottom/1080.);
    int x=(int)((p.x-(rc.right-1920*sc)*.5)/sc)-251;
    int y=(int)((p.y-(rc.bottom-1080*sc)*.5)/sc)-136;

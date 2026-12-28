@@ -4,9 +4,9 @@
 
 **日文原文　×　澄空译文　×　游戏内查词**
 
-Yozora v1.0.0　／　Steam Windows x64　／　游戏 ver 1.2 · Build 27223256
+Yozora v1.0.1　／　Steam Windows x64　／　游戏 ver 1.2 · Build 27223256
 
-**[下载离线安装器　14.9 MB](https://github.com/RinDio173/Yozora/releases/download/v1.0.0/Yozora-Setup-1.0.0-win-x64.exe)**　 · 　[发布页与校验值](https://github.com/RinDio173/Yozora/releases/tag/v1.0.0)
+**[下载离线安装器　15.7 MB](https://github.com/RinDio173/Yozora/releases/download/v1.0.1/Yozora-Setup-1.0.1-win-x64.exe)**　 · 　[发布页与校验值](https://github.com/RinDio173/Yozora/releases/tag/v1.0.1)
 
 [安装](#安装)　·　[阅读](#阅读)　·　[查词](#查词)　·　[还原](#还原)　·　[常见问题](#常见问题)　·　[制作与致谢](CREDITS.md)
 
@@ -16,7 +16,7 @@ Yozora v1.0.0　／　Steam Windows x64　／　游戏 ver 1.2 · Build 27223256
 
 </div>
 
-日文在上，澄空译文另起一行。两种文字同时从左到右逐字渐显，假名跟着底字出现。想自己读一句，按 **F8** 藏起中文。读完再按一次，就能对照原来的译文。
+日文在上，澄空译文另起一行。两种文字同时从左到右逐字渐显，假名跟着底字出现。想自己试着读一句，按一下 **F8** 就能藏起中文。再按一下，只读澄空译文。第三下回到日中对照，仍在刚才那一句。
 
 | 日中对照 | 只读日文 |
 |:---:|:---:|
@@ -26,22 +26,28 @@ Yozora v1.0.0　／　Steam Windows x64　／　游戏 ver 1.2 · Build 27223256
 
 > **只下载一个 EXE，安装、查词、检查和还原都可离线完成。** 请使用自己拥有的 [Steam 版《魔法使之夜》](https://store.steampowered.com/app/2052410/)。如已安装其他补丁，请先按原说明还原，避免互相覆盖。
 
-1. 退出游戏。双击 [`Yozora-Setup-1.0.0-win-x64.exe`](https://github.com/RinDio173/Yozora/releases/download/v1.0.0/Yozora-Setup-1.0.0-win-x64.exe)。
+**从 v1.0.0 升级**　先退出游戏，用 [v1.0.0 安装器](https://github.com/RinDio173/Yozora/releases/tag/v1.0.0) 点「还原原版」，再运行 v1.0.1。存档和阅读设置会保留。
+
+1. 退出游戏。双击 [`Yozora-Setup-1.0.1-win-x64.exe`](https://github.com/RinDio173/Yozora/releases/download/v1.0.1/Yozora-Setup-1.0.1-win-x64.exe)。
 2. 核对游戏目录，点击「安装补丁」。安装器会先校验原包，再在本机生成所需文件并备份原件。找不到目录时，点「选择目录」选中 Steam 游戏里的 `WoH.exe`。
 3. 从 Steam 启动游戏，游戏语言选 **「简体中文」**。改过语言请完全退出后重开。设置菜单沿用游戏自带的简中界面。
 
 <p align="center"><img src="docs/images/setup.png" width="760" alt="离线安装器，四张章节标题图默认勾选"></p>
 
-四张澄空版章节标题图默认勾选，游戏盘建议预留 **2.1 GB**。取消勾选后建议预留 **400 MB**，日中对照、注音和词卡完全相同。差别来自本机要保留的大型原版资源包。[查看文件和空间说明](docs/guide.md)
+四张澄空版章节标题图默认勾选，游戏盘建议预留 **2.1 GB**。取消勾选后建议预留 **500 MB**，日中对照、注音和词卡完全相同。差别来自本机要保留的大型原版资源包。[查看文件和空间说明](docs/guide.md)
 
 ## 阅读
 
 | 操作 | 显示效果 |
 |:---:|---|
-| **F8** | 日中对照 ⇄ 日文原文 |
+| **F8** | 日中对照 → 日文原文 → 仅中文 → 日中对照 |
 | **F9** | 全部注音 → 仅原作标注 → 隐藏日文注音 |
 | **F10** | 开启或关闭悬停查词 |
 | **鼠标移到日文上** | 词卡从移入时开始渐显，移开后淡出。点击照常推进。 |
+
+![洋馆的傍晚，按两次 F8 切到仅中文，正文单独放大排版](docs/images/chinese.png)
+
+**只想看故事时**，从双语按两次 F8。中文会放大，按整页重新换行，回看也只保留中文。只看中文时，日文注音和悬停查词暂停。切回双语后，F9 和 F10 仍沿用上次的设置。
 
 想只看作者留下的标注，又怕生词读不出来，可以按一下 **F9**，保留 **F10**。平时只显示原作的特殊读音，遇到生词再移过去。
 
@@ -88,6 +94,8 @@ Yozora v1.0.0　／　Steam Windows x64　／　游戏 ver 1.2 · Build 27223256
 
 ![回看洋馆里的对话和旁白](docs/images/backlog.png)
 
+![仅中文模式下的第一章回看](docs/images/chinese-backlog.png)
+
 ![存档画面下方的日中摘要](docs/images/save.png)
 
 ![番外对话按气泡可用宽度换行](docs/images/bubble.png)
@@ -101,7 +109,7 @@ Yozora v1.0.0　／　Steam Windows x64　／　游戏 ver 1.2 · Build 27223256
 ## 常见问题
 
 - **只有中文或没有注音**　确认游戏语言为「简体中文」，切换后重启。进入普通剧情后，试试 F8 和 F9。
-- **切章后按键没反应**　确认游戏窗口有焦点，在新一句正文里按 F10 看提示条。部分笔记本需要 Fn。仍有问题时请注明窗口或全屏、系统缩放和切章前后的状态。
+- **切章后按键没反应**　确认游戏窗口有焦点，在新一句正文里按 F8 看提示条。部分笔记本需要 Fn。仍有问题时请注明窗口或全屏、系统缩放和切章前后的状态。
 - **安装器提示版本不符或已有 `d3d9.dll`**　保留自己的备份，先核对游戏 Build 和其他补丁。请勿直接删除来历不明的文件。
 - **想调整逐字速度或关掉动效**　参见[设置说明](docs/guide.md)。读音、释义和排版难免有疏漏，欢迎带上章节和截图[反馈问题](https://github.com/RinDio173/Yozora/issues/new/choose)。请遮去账号等个人信息。
 

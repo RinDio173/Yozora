@@ -3,7 +3,7 @@ static void paintBubble(U32*dst,int pitch,const Layer*s){
  int width=s->view?min(s->view,s->width):(s->width==1024?890:1290);
  for(int j=0;j<s->tags.n;j++){
   int id=s->tags.key[j];
-  const Row*r=&rows[id];
+  const Row*r=bodyRow(id);
   if(!r->kind)continue;
   double scale=min(1.,(width-60.)/r->kind);
   if(scale<.35)continue;

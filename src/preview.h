@@ -20,7 +20,7 @@ static int previewKey(const U32*src,int pitch){
  return key;
 }
 static int uploadPreview(IDirect3DDevice9*d,IDirect3DBaseTexture9*dst,const U32*src,int pitch,int key){
- const Row*r=rows+24134+key;
+ const Row*r=reviewRow(key);
  int w=0,y1=0,y0=512;
  for(U32 j=0;j<r->count;j++){
   const Item*p=items+r->first+j;

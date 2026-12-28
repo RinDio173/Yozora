@@ -3,7 +3,7 @@ from layout import *
 from PIL import ImageChops
 from ui_cards import NOTES,backup,compile_ui,composed
 import io
-sig=b'YOZORA04'
+sig=b'YOZORA05'
 F_HEADER=struct.Struct('<8s12I')
 F_ROW=struct.Struct('<5I4H')
 F_ITEM=struct.Struct('<hhIBB2x')
@@ -67,14 +67,18 @@ def compile_db(to):
   return chars[key]
  rows=bytearray();items=bytearray();hits=bytearray()
  compact=pickle.load(open('compact.pkl','rb'))
- for number in range(N*2):
+ for number in range(N*4):
   if number==N:records=compact
+  if number==N*2:
+   del records,compact
+   records=pickle.load(open('chinese.pkl','rb'))
+  if number==N*3:records=pickle.load(open('chinese_small.pkl','rb'))
   k=number%N
   if k not in records or k>=24121:
    rows.extend(bytes(F_ROW.size));continue
   r=records[k]
   ix=len(items)//F_ITEM.size;hx=len(hits)//F_HIT.size
-  steps,ticks=phases(r,number<24015)
+  steps,ticks=phases(r,number//N in (0,2) and k<24015)
   for tick,(L,c,x,y,w,h,sty,effect) in zip(ticks,r.items):
    gid,dx,dy=char(L,c,w,h)
    items.extend(F_TAGGED.pack(x+dx,y+dy,gid,sty,effect,r.bands.get(y,0),tick))
@@ -85,7 +89,7 @@ def compile_db(to):
  texts,meta=compile_ui(lex,char,F_ITEM,items)
  while len(pixels)%4:pixels.append(0)
  db=rows+items+hits+letters+pixels+texts
- head=F_HEADER.pack(sig,F_HEADER.size+len(db),N*2,len(items)//F_ITEM.size,len(hits)//F_HIT.size,len(chars),len(pixels),len(texts),*meta)
+ head=F_HEADER.pack(sig,F_HEADER.size+len(db),N*4,len(items)//F_ITEM.size,len(hits)//F_HIT.size,len(chars),len(pixels),len(texts),*meta)
  print(F_HEADER.unpack(head),len(lex))
  to.parent.mkdir(parents=True,exist_ok=True)
  to.write_bytes(head+db)

@@ -2,7 +2,7 @@
 import os,subprocess as sp,sys
 from pathlib import Path
 R=Path('release')
-TARGET='Yozora-Setup-1.0.0-win-x64.exe'
+TARGET='Yozora-Setup-1.0.1-win-x64.exe'
 def build():
     csc=Path(os.environ.get('WINDIR',r'C:\Windows'))/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     if not csc.is_file():raise FileNotFoundError('Missing .NET Framework x64 csc.exe')

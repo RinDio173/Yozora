@@ -24,12 +24,12 @@ static const Panel*panels;
 static const U32 *frameSkin,*helpSkin;
 static wchar_t basePath[1024],configPath[1080];
 static BOOL setBook(const Header*h,DWORD actual){
- if(actual<sizeof(*h)||memcmp(h->sig,"YOZORA04",8)||h->length!=actual||h->nrow!=48268||h->npixel%4||h->ntext%4)return FALSE;
+ if(actual<sizeof(*h)||memcmp(h->sig,"YOZORA05",8)||h->length!=actual||h->nrow!=96536||h->npixel%4||h->ntext%4)return FALSE;
  uint64_t n=sizeof(*h)+(uint64_t)sizeof(Row)*h->nrow+(uint64_t)sizeof(Item)*h->nitem+(uint64_t)sizeof(Hit)*h->nhit+(uint64_t)sizeof(Glyph)*h->nglyph+h->npixel+h->ntext;
  if(n!=actual)return FALSE;
  rows=(const Row*)(h+1);items=(const Item*)(rows+h->nrow);hits=(const Hit*)(items+h->nitem);
  glyphs=(const Glyph*)(hits+h->nhit);pixels=(const Byte*)(glyphs+h->nglyph);
- if(h->flags[0]<7||h->flags[0]>100000||h->flags[1]!=640||h->flags[2]!=222||h->flags[3]!=512||h->flags[4]!=56)return FALSE;
+ if(h->flags[0]<8||h->flags[0]>100000||h->flags[1]!=640||h->flags[2]!=222||h->flags[3]!=512||h->flags[4]!=56)return FALSE;
  if(h->ntext!=sizeof(Panel)*h->flags[0]+(640*222+512*56)*4)return FALSE;
  panels=(const Panel*)(pixels+h->npixel);
  frameSkin=(const U32*)(panels+h->flags[0]);helpSkin=frameSkin+640*222;
@@ -46,16 +46,16 @@ static BOOL setBook(const Header*h,DWORD actual){
   if(p->gid>=h->nglyph||p->style>4||p->effect>3||p->x<0||p->y<0||p->x+glyphs[p->gid].w>1535||p->y+glyphs[p->gid].h>940)return FALSE;
  }
  for(U32 i=0;i<h->nhit;i++){
-  const Hit*p=&hits[i];if(p->off>=h->flags[0]||p->off<7||p->x<0||p->y<0||p->r>1535||p->b>940||p->x>=p->r||p->y>=p->b)return FALSE;
+  const Hit*p=&hits[i];if(p->off>=h->flags[0]||p->off<8||p->x<0||p->y<0||p->r>1535||p->b>940||p->x>=p->r||p->y>=p->b)return FALSE;
  }
  for(U32 i=0;i<h->flags[0];i++){
   const Panel*p=panels+i;
-  if(i<7&&p->h!=56)return FALSE;
-  if(i>=7&&p->bar&&(p->bar<12||p->bar+12>=p->h))return FALSE;
+  if(i<8&&p->h!=56)return FALSE;
+  if(i>=8&&p->bar&&(p->bar<12||p->bar+12>=p->h))return FALSE;
   if(p->first>h->nitem||p->count>h->nitem-p->first||!p->w||!p->h||p->w>860||p->h>460||p->bar>=p->h||p->count>600)return FALSE;
   for(U32 j=0;j<p->count;j++){
    const Item*it=items+p->first+j;const Glyph*g=glyphs+it->gid;
-   if(i>=7&&(it->x<24||it->y<16||it->x+g->w+24>p->w||it->y+g->h+16>p->h))return FALSE;
+   if(i>=8&&(it->x<24||it->y<16||it->x+g->w+24>p->w||it->y+g->h+16>p->h))return FALSE;
    if(it->x+g->w>p->w||it->y+g->h>p->h||it->style>2)return FALSE;
   }
  }
@@ -80,6 +80,10 @@ static BOOL openBook(void){
 }
 enum {FULL=0,FILL=1,EDGE=2};
 static int rubyMode=0,translation=1,study=1;
+enum { JAPANESE=0, BILINGUAL=1, CHINESE=2, BANK_SIZE=24134 };
+static int requestedMode=BILINGUAL;
+static const Row*bodyRow(int id){return rows+id+(translation==CHINESE?2*BANK_SIZE:0);}
+static const Row*reviewRow(int id){return bodyRow(id)+BANK_SIZE;}
 static int modeSerial=1;
 static const Hit*card;
 #include "motion.h"
@@ -108,13 +112,10 @@ static void glyph_blit(U32*dest,int stride,const Item*it,int layer,int alpha){
  }
 }
 static int visible(const Item*it){
- if(!translation&&it->style>=3)return 0;
- if(it->style==2&&rubyMode!=0)return 0;
- if(it->style==1&&rubyMode==2)return 0;
- return 1;
+ return channel(it->style);
 }
 static void paintRow(U32*dest,int stride,int id,int layer,int alpha){
- const Row*r=&rows[id];
+ const Row*r=bodyRow(id);
  for(unsigned i=0;i<r->count;i++){
   const Item*it=&items[r->first+i];
   int a=opacity(layer==FULL?id:-1,it,alpha);if(!a)continue;

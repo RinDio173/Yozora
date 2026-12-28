@@ -1,4 +1,4 @@
-"""Make an offline layout recipe, keeping the installed YOZORA04 byte format intact.
+"""Make an offline layout recipe, keeping the installed YOZORA05 byte format intact.
 
 The game's own Japanese lines and the staged Chinese CTD supply the base glyphs.
 Existing texture cells become integer sampling recipes, independent of system fonts.
@@ -47,7 +47,7 @@ def make_recipe(source,target):
     data=source.read_bytes()
     plan=json.loads(source.with_suffix('.tiles.json').read_text('ascii'))
     sig,length,nrows,ni,nh,ng,pbytes,tbytes,*_=struct.unpack_from('<8s12I',data)
-    assert sig==b'YOZORA04' and len(data)==length and ng==len(plan)
+    assert sig==b'YOZORA05' and len(data)==length and ng==len(plan)
     rows=data[56:56+nrows*28]
     pos=56+len(rows)
     items=bytearray(data[pos:pos+ni*12]);pos+=len(items)
@@ -71,7 +71,7 @@ def make_recipe(source,target):
     assert len(set(zip(codes,faces)))==ng
     # Reuse local script positions. Separate contexts are kept for Japanese and Chinese.
     source_lines=scripts(source.parent/'data00200.hfa')
-    assert all(len(ls)==nrows//2+1 and max(ord(c) for row in ls for c in row)<=65535 for ls in source_lines)
+    assert all(len(ls)==nrows//4+1 and max(ord(c) for row in ls for c in row)<=65535 for ls in source_lines)
     xy=np.ndarray((ni,2),dtype='<i2',buffer=items,strides=(12,2))
     gid=np.ndarray((ni,),dtype='<u4',buffer=items,offset=4,strides=(12,))
     xy-=np.array(coords,dtype='<i2')[gid]
@@ -80,7 +80,7 @@ def make_recipe(source,target):
     pack=struct.Struct('<I').pack_into
     for i,(start,n,*_) in enumerate(struct.iter_unpack('<5I4H',rows)):
         if not n:continue
-        k=i%(nrows//2)
+        k=i%(nrows//4)
         cursor=[0,0]
         for j in range(start,start+n):
             style=items[12*j+8]
@@ -92,7 +92,7 @@ def make_recipe(source,target):
             if at<0 or at-cursor[lang]>255:
                 # A single screen event may join a few adjacent CTD entries.
                 for rel in (1,2,3,-1,-2,-3):
-                    if not 0<=k+rel<nrows//2:continue
+                    if not 0<=k+rel<nrows//4:continue
                     at=source_lines[lang][k+rel].find(codes[idx])
                     if 0<=at<=255:
                         delta=rel

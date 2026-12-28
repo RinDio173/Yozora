@@ -1,7 +1,7 @@
 /* Wall-clock animation. Item.res[1] is the onset within a single cue,
    Row.extra is the number of base-character beats in that cue. */
 typedef struct {int value,from,to,span; DWORD start;} Fade;
-static Fade typeInk[5],cardInk,hintInk;
+static Fade typeInk[5],cardInk,hintInk,pageInk={255,255,255,0,0};
 static int motionOn=1,letterMs=34,layerSerial=1;
 static DWORD clockMs(void){
  static LARGE_INTEGER freq; LARGE_INTEGER t;
@@ -32,16 +32,30 @@ static int fadeTo(Fade*f,int target,int length,DWORD now){
  return prev!=f->value;
 }
 static int channel(int s){
+ if(translation==CHINESE)return s>=3;
  if(s==1)return rubyMode!=2;
  if(s==2)return rubyMode==0;
  return s>=3?translation:1;
 }
 static void settleInk(void){
+ translation=requestedMode;setFade(&pageInk,255);
  for(int i=0;i<5;i++)setFade(&typeInk[i],channel(i)*255);
 }
 static int animateInk(DWORD now){
  int changed=0;
- for(int i=1;i<5;i++)changed|=fadeTo(&typeInk[i],channel(i)*255,i>=3?195:150,now);
+ /* A standalone page has different line breaks. Fade through a blank
+    instant rather than overlapping the two sets of glyphs. */
+ if(translation!=requestedMode){
+  if(motionOn&&(translation==CHINESE||requestedMode==CHINESE)){
+   changed|=fadeTo(&pageInk,0,95,now);
+   if(pageInk.value)return changed;
+   translation=requestedMode;
+   for(int i=0;i<5;i++)setFade(&typeInk[i],channel(i)*255);
+  }else translation=requestedMode;
+  changed=1;
+ }
+ changed|=fadeTo(&pageInk,255,145,now);
+ for(int i=0;i<5;i++)changed|=fadeTo(&typeInk[i],channel(i)*255,i>=3?195:150,now);
  return changed;
 }
 typedef struct {DWORD start;int length,age,lastFrame;} Cue;
@@ -61,7 +75,7 @@ static int opacity(int id,const Item*it,int alpha){
   int dt=c->age-(it->res[1]*(c->length-SOFT_EDGE)+127)/255;
   a=(a*smooth(dt,SOFT_EDGE)+127)/255;
  }
- return (a*alpha+127)/255;
+ return ((a*alpha+127)/255*pageInk.value+127)/255;
 }
 static void advanceCue(int id,int frameNo,DWORD now,int skip){
  if(id<0||id>=24134)return;
@@ -70,7 +84,7 @@ static void advanceCue(int id,int frameNo,DWORD now,int skip){
   if(currentCue>=0&&!rows[currentCue].kind)endCue(currentCue);
   currentCue=id;
   c->start=now;c->age=0;
-  int beats=rows[id].extra;
+  int beats=bodyRow(id)->extra;
   c->length=(motionOn&&letterMs&&beats&&!skip)?SOFT_EDGE+min(2200,(beats-1)*letterMs):0;
   layerSerial++;
  }
