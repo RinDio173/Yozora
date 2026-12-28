@@ -1,0 +1,17 @@
+/dist/
+/Yozora-Cache/
+__pycache__/
+*.pyc
+*.exe
+*.dll
+*.bin
+*.hfa
+*.ctd
+*.dat
+*.pkl
+*.chs
+*.zip
+*.log
+*.ini
+*.pdb
+*.ttf
