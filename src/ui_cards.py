@@ -172,7 +172,9 @@ def split(L,t,s,lim,phrase=False):
     jp_breaks=[j for j in range(3,i+1) if line[j-1]=='・' and size(L,line[j:],s)<=lim]
     if jp_breaks:i=min(jp_breaks,key=lambda j:abs(size(L,line[:j],s)-size(L,line[j:],s)))
    if L=='Z' and i>8:
-    breaks=[j for j in range(max(4,i-6),i+1) if line[j-1]in '。；／、，）']
+    # A clause break after a parenthesis must not strand the closing quote.
+    breaks=[j for j in range(max(4,i-6),i+1) if line[j-1]in '。；／、，）'
+            and (not TC or not line[j:].lstrip().startswith(('」','』')))]
     if breaks:i=breaks[-1]
    if phrase and i>=6 and size(L,line[i:].lstrip(),s)<=lim:
     # Prefer an intact English phrase, or a balanced pair of lines split

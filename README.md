@@ -4,9 +4,9 @@
 
 **日文原文　×　简中 / 繁中　×　游戏内查词**
 
-Yozora v1.1.0　／　Steam Windows x64　／　游戏 ver 1.2 · Build 27223256
+Yozora v1.1.0 标点修订版　／　Steam Windows x64　／　游戏 ver 1.2 · Build 27223256
 
-**[下载离线安装器　28.0 MB](https://github.com/RinDio173/Yozora/releases/download/v1.1.0/Yozora-Setup-1.1.0-win-x64.exe)**　 · 　[发布页与校验值](https://github.com/RinDio173/Yozora/releases/tag/v1.1.0)
+**[下载离线安装器　28.2 MB](https://github.com/RinDio173/Yozora/releases/download/v1.1.0/Yozora-Setup-1.1.0-win-x64.exe)**　 · 　[发布页与校验值](https://github.com/RinDio173/Yozora/releases/tag/v1.1.0)
 
 [安装](#安装)　·　[阅读](#阅读)　·　[查词](#查词)　·　[还原](#还原)　·　[常见问题](#常见问题)　·　[制作与致谢](CREDITS.md)
 
@@ -29,7 +29,7 @@ Yozora v1.1.0　／　Steam Windows x64　／　游戏 ver 1.2 · Build 27223256
 | 文本设置 → 语言 → **中文（简体）** | 澄空汉化组译文，沿用本项目的简中校订 |
 | 文字設定 → 語言 → **中文（繁體）** | Steam 版官方繁中譯文 |
 
-考量繁簡中文的常用詞彙與表達習慣有所不同，繁體中文劇本直接沿用 Steam 版的官方繁中譯文，保留原有用語與標點。兩種中文共用一個安裝程式，切換語言無須重新安裝。
+考量繁簡中文的常用詞彙與表達習慣有所不同，繁體中文劇本直接沿用 Steam 版的官方繁中譯文，保留原有用語。句號維持居中，外層引號用「」，內層用『』。兩種中文共用一個安裝程式，切換語言無須重新安裝。
 
 ![繁中实机画面，青子在夕阳下回到洋馆](docs/images/traditional.png)
 
@@ -39,7 +39,7 @@ Yozora v1.1.0　／　Steam Windows x64　／　游戏 ver 1.2 · Build 27223256
 
 > **只下载一个 EXE，安装、查词、检查和还原都可离线完成。** 请使用自己拥有的 [Steam 版《魔法使之夜》](https://store.steampowered.com/app/2052410/)。如已安装其他补丁，请先按原说明还原，避免互相覆盖。
 
-**从 v1.0.0 或 v1.0.1 升级**　退出游戏，直接打开 v1.1.0 安装器。先点「还原原版」，完成后再点「安装补丁」。请保留原有的 `Yozora.Originals`。存档和阅读设置会保留。
+**已装 v1.1.0 初版、v1.0.1 或 v1.0.0**　退出游戏，打开本页重新下载的 v1.1.0 安装器。先点「还原原版」，完成后再点「安装补丁」。请保留原有的 `Yozora.Originals`。存档和阅读设置会保留。
 
 1. 退出游戏。双击 [`Yozora-Setup-1.1.0-win-x64.exe`](https://github.com/RinDio173/Yozora/releases/download/v1.1.0/Yozora-Setup-1.1.0-win-x64.exe)。
 2. 核对游戏目录，点击「安装补丁」。安装器会先校验原包，再在本机生成所需文件并备份原件。找不到目录时，点「选择目录」选中 Steam 游戏里的 `WoH.exe`。

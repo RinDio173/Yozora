@@ -9,7 +9,7 @@
 |---|---|
 | 日文原文、演出与界面 | [TYPE-MOON《魔法使之夜》Steam 版](https://store.steampowered.com/app/2052410/)。构建时以原版剧情表、原作注音和演出指令为准。安装时从玩家本地读取日文、繁中剧本和字库，用于还原正文、注音和拉丁字形。 |
 | 简中翻译 | **澄空汉化组**。感谢原 PC 版汉化人员。简中内容、标点和字形以 WoH_CHS 2.0.0 配套资料为准，双语版在逐页对读后另作校订，涉及译意、字词、标点、错序和上标范围。校订由林雕负责。 |
-| 繁中译文 | **Steam 版官方繁体中文**。考量繁簡中文的常用詞彙與表達習慣有所不同，繁體中文劇本直接沿用 Steam 版的官方繁中譯文，保留原有用語與標點。簡中校訂只用於簡體中文。 |
+| 繁中译文 | **Steam 版官方繁体中文**。考量繁簡中文的常用詞彙與表達習慣有所不同，繁體中文劇本直接沿用 Steam 版的官方繁中譯文，保留原有用語。句號維持居中，外層引號用「」，內層用『』。簡中校訂只用於簡體中文。 |
 | 重制版移植 | ruje0504／孤松夜影等，参见[移植发布公告与使用说明](https://mahotsukaicn.github.io/2022/09/18/MainPost/)。 |
 | Steam 移植 | KurikoMoe 的 [WoH_CHS 2.0.0](https://github.com/kurikomoe/WoH_CHS/releases/tag/v2.0.0)。本版对照[固定版本的底稿](https://github.com/kurikomoe/WoH_CHS/blob/6328b99d37c9d9e89cb4a9fbac83f60789d599a9/patches/data/woh_chs_fixed.txt)还原重映射字符，实际读取 2.0.0 的译文、字库和可选章节图。 |
 | 字体对齐与四张章节标题图修正 | sprinox，依 WoH_CHS 随附说明署名。参见[上游贡献](https://github.com/kurikomoe/WoH_CHS/pull/4)。 |

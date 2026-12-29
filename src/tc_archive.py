@@ -58,6 +58,20 @@ def tc_fonts(fonts,flags,pgs,ripples):
             name=pat%page
             if name not in sheets:sheets[name]=Image.frombytes('L',(1024,1024),unmx(fonts[name]))
             return sheets[name]
+        if kind!='main':
+            # Original untagged lines (including 3023 and 3026) still
+            # request curved quotes. Preserve each native face's brackets,
+            # including the proportional bearing and width in italics.
+            for old,corner in zip('“”','「」'):
+                i,j=table[old],table[corner]
+                x,y=i%14*73,i%98//14*73
+                sx,sy=j%14*73,j%98//14*73
+                page,left,top,w,h=coords[j]
+                assert page==j//98 and top==sy and h==73
+                coords[i]=(i//98,x+left-sx,y,w,h)
+                for dy in (0,511):
+                    tile=sheet(page).crop((sx,sy+dy,sx+73,sy+dy+73))
+                    sheet(i//98).paste(tile,(x,y+dy))
         if kind=='italic':
             d,boxes=ccit('og/Font000100.ccit')
             raw=Image.frombytes('L',(1024,1024),Path('glyphs/FONT_ja_italic_00.bin').read_bytes())
@@ -73,7 +87,7 @@ def tc_fonts(fonts,flags,pgs,ripples):
         reserved=[]
         if kind=='bubble':
             # Reuse only the five full-width digits absent from this entire
-            # dialogue bank. Keep all used glyphs, original tiles and pitches.
+            # dialogue bank. Keep every used slot and its original pitch.
             assert len(codes)==10 and len(free)==5
             assert set('０２５６７').isdisjoint(bubble)
             reserved=[table[c] for c in '０２５６７']

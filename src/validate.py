@@ -12,18 +12,93 @@ import sys,json,hashlib
 summary={}
 def result(name,val):
  summary[name]=val;print(name,val,flush=True)
-def quote_check(lines):
+def quote_check(lines,tc=False):
  stack=[];nn=Counter()
  for k,line in enumerate(lines):
   if k in (4623,14959):continue
   for c in line:
-   if c in '「『':stack.append((k,c));nn[c]+=1
+   if c in '「『':
+    if tc:assert c=='「『'[len(stack)%2],(k,line)
+    stack.append((k,c));nn[c]+=1
    if c in '」』':
     assert stack and stack[-1][1]=={'」':'「','』':'『'}[c],(k,line,stack[-2:])
+    if tc:
+     assert k-stack[-1][0]<=16,(k,line)
+     if k!=stack[-1][0]:nn['cross_row']+=1
     stack.pop()
    assert c not in '“”‘’"',(k,line)
  assert not stack
  return nn
+TC_MARKS='。「」『』'
+def check_tc_lines():
+ # Compare independently of the quote formatter. Preserve the direction and
+ # position of every mark except the three documented dialogue boundaries.
+ direction=str.maketrans('“”『』','「」「」')
+ visible=[]
+ for k,raw in enumerate(NATIVE):
+  original,ruby=parse(raw)
+  zh,spans=ROWS[k][2]
+  if k in (9094,22363):original+='」'
+  if k==9321:original=original[:-1]
+  assert spans==ruby and zh.translate(direction)==original.translate(direction),k
+  if k in LATIN_LINES:
+   line=chant_translation(k)
+   readings=parse(NATIVE[REPRISE.get(k,k)])[1]
+   assert line.strip('　 「」『』…─')==('　' if k==4217 else '').join(t for _,_,t in readings).strip('…─'),k
+   assert re.findall('[「」『』]',line)==re.findall('[「」『』]',zh),k
+   zh=line
+  visible.append(zh)
+ assert visible[4622]==visible[4623] and visible[14959].endswith('」')
+ result('traditional_brackets',quote_check(visible,True))
+ result('traditional_chant_rows',len(LATIN_LINES))
+ return visible
+
+def check_tc_cache(db,pgs,glyphmeta,pospixels,positems,npix,nt):
+ # Check the actual glyph IDs and masks in all four display banks and cards.
+ from PIL import ImageChops
+ plan=json.loads((D/CACHE).with_suffix('.tiles.json').read_text('ascii'))
+ assert len(plan)==len(glyphmeta)
+ marks={}
+ for gid,(sheet,slot,w,h,x,y,face,code) in enumerate(plan):
+  c=chr(code)
+  assert c not in '“”‘’"',(face,c)
+  if face!='Z' or c not in TC_MARKS:continue
+  marks[gid]=c
+  half,num,_=FONTINFO[face,c]
+  assert not half and (sheet,slot)==('FONT_zt_%03d.mzp'%(num//98),num%98)
+  layers=[im.resize((w,h),Image.Resampling.LANCZOS).point([0,0,0]+list(range(3,256))) for im in glyph(face,c)]
+  off,gw,gh=glyphmeta[gid]
+  box=ImageChops.lighter(*layers).getbbox()
+  assert box==(x,y,x+gw,y+gh)
+  assert Image.merge('LA',layers).crop(box).tobytes()==db[pospixels+off:pospixels+off+gw*gh*2],(gid,c)
+ assert set(marks.values())==set(TC_MARKS)
+ result('traditional_punctuation_masks',len(marks))
+ lines=check_tc_lines()
+ cues={}
+ for page in pgs:
+  for e in page:cues.setdefault(e.trigger,e.keys)
+ cues[4623]=[4623];cues[21344]=[21344]
+ totals=[]
+ for sec in range(4):
+  total=0
+  for k,keys in cues.items():
+   if not 0<=k<24121:continue
+   first,count,*_=F_ROW.unpack_from(db,F_HEADER.size+(sec*N+k)*F_ROW.size)
+   expected=''.join(c for i in keys if sec>=2 or i not in SINGLE for c in lines[i] if c in TC_MARKS)
+   start=positems+first*F_ITEM.size
+   printed=''.join(marks[gid] for _,_,gid,sty,_ in F_ITEM.iter_unpack(db[start:start+count*F_ITEM.size]) if sty==3 and gid in marks)
+   assert printed==expected,(sec,k,keys,printed,expected)
+   total+=len(printed)
+  totals.append(total)
+ result('traditional_bank_marks',totals)
+ cards=Counter()
+ for i in range(len(NOTES),nt):
+  first,count=struct.unpack_from('<IH',db,pospixels+npix+i*16)
+  start=positems+first*F_ITEM.size
+  cards.update(marks[gid] for _,_,gid,_,_ in F_ITEM.iter_unpack(db[start:start+count*F_ITEM.size]) if gid in marks)
+ assert cards['。'] and cards['「']==cards['」']>0 and cards['『']==cards['』']
+ result('traditional_card_marks',cards)
+
 def check_ruby():
  from errata_ja import NUMBER,CHANGES
  assert len(ROWS)==len(TRANS)==len(SHOW_CN)==len(SOURCE_JA)==24134
@@ -37,7 +112,8 @@ def check_ruby():
  n=Counter();nonkan=[];special=[]
  for k,(src,sp,(zh,zs),defs) in enumerate(ROWS):
   ref,old=parse(SOURCE_JA[k])
-  assert src==ref and parse(NATIVE[k] if TC else SHOW_CN[k])==(zh,zs)
+  assert src==ref
+  if not TC:assert parse(SHOW_CN[k])==(zh,zs)
   assert [x[2]for x in sp if x[3]==0]==[r[2]for r in old],k
   seen=set()
   for l,h,y,kind in sp:
@@ -87,6 +163,7 @@ def book_check():
   assert offs+w*h*2<=npix
   assert any(db[pospixels+offs:pospixels+offs+2*w*h:2]),(offs,w,h)
  result('cached_masks',ng)
+ if TC:check_tc_cache(db,pgs,glyphmeta,pospixels,positems,npix,nt)
  row_count=0;icon_count=0;tg=0;word_panels={}
  special=defaultdict(Counter)
  for sec,bank in enumerate([records,comp]):
@@ -236,6 +313,13 @@ def check_tc_atlas(path,entries):
  from unpack import dec
  from extract import unmx
  from PIL import Image
+ def cell(pattern,i):
+  page,x,y=i//98,i%14*73,i%98//14*73
+  if page not in sheets:
+   sheets[page]=Image.frombytes('L',(1024,1024),unmx(one(path,entries[pattern%page])))
+  return tuple(sheets[page].crop((x,y+d,x+73,y+d+73)).tobytes() for d in (0,511))
+ stops={}
+ stock=idx(g/'data00100.hfa')
  seen=0
  for cod,pattern,capacity,count in [('001','FONT_zt_%03d.mzp',35,64),
                                     ('100','FONT_zt_italic_%02d.mzp',3,25),
@@ -246,7 +330,27 @@ def check_tc_atlas(path,entries):
   start=8+n*step
   assert struct.unpack_from('<II',raw,start)==(n,20)
   assert len(raw)==start+8+20*n
-  codes={};sheets={}
+  codes={};sheets={};punct={}
+  for b,i in struct.iter_unpack('<II',raw[8:start]):
+   c=b.to_bytes(4,'big').lstrip(b'\0').decode('utf8')
+   if c not in '。“”「」':continue
+   p,x,y,w,h=struct.unpack_from('<5I',raw,start+8+i*20)
+   assert p==i//98 and y==i%98//14*73 and h==73
+   punct[c]=(cell(pattern,i),x-i%14*73,w)
+  # Retain the centered full stop in each Traditional Chinese face.
+  if cod=='001':
+   from serif import cell as draw_cell
+   expected=tuple(layer.tobytes() for layer in draw_cell('。',ccit('og/Font030001.ccit')[0]['。'],True))
+  else:
+   slot=ccit('og/Font030'+cod+'.ccit')[0]['。']
+   original=Image.frombytes('L',(1024,1024),unmx(one(g/'data00100.hfa',stock[pattern%(slot//98)])))
+   x,y=slot%14*73,slot%98//14*73
+   expected=tuple(original.crop((x,y+t,x+73,y+t+73)).tobytes() for t in (0,511))
+  assert punct['。'][0]==expected,cod
+  bounds=Image.frombytes('L',(73,73),expected[0]).point(lambda v:max(0,v-204)).getbbox()
+  assert all(abs(v-36.5)<6 for v in ((bounds[0]+bounds[2])/2,(bounds[1]+bounds[3])/2))
+  stops[cod]=bounds
+  assert punct['“']==punct['「'] and punct['”']==punct['」'],cod
   for b,i in struct.iter_unpack('<II',raw[8:start]):
    c=b.to_bytes(4,'big').lstrip(b'\0').decode('utf8')
    if not 0x3400<=ord(c)<0x3440:continue
@@ -265,6 +369,7 @@ def check_tc_atlas(path,entries):
   assert len(codes)==len(set(codes.values()))==count
   if cod=='200':assert set(codes)=={chr(0x3420+i)for i in range(10)}
   seen+=count
+ result('traditional_stop_bounds',stops)
  result('traditional_verified_marker_cells',seen)
 def hfas():
  from unpack import dec

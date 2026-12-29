@@ -538,7 +538,7 @@ def line_row(L,s,row,y,fx,board=False):
    # Shared columns for the two successive signboards. Match the numeral
    # positions even when a row intentionally leaves the number blank.
    em=52
-   if u.first() in '『【':x0=em-s
+   if u.first() in '『【' or (TC and u.first()=='「'):x0=em-s
    if u.first()=='今':x0=em
    if u.first()=='：':x0=em*8.5+(11 if L=='Z' else 0)
    if u.first() in '１２３':x0=em*11.5+(em-s)*.5

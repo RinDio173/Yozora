@@ -42,6 +42,11 @@ def face():
 @lru_cache(None)
 def cell(c,i=0,traditional=False):
     """Build the 73px fill and outline, with distinct baselines on the two tiers."""
+    if traditional and c in '“”':
+        # Keep native rendering in sync with the corner quotes in the cache.
+        tc,_=ccit('og/Font030001.ccit')
+        corner='「' if c=='“' else '」'
+        return cell(corner,tc[corner],True)
     x,y=i%14,i%98//14
     if traditional:
         from traditional import tc_font

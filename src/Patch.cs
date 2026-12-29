@@ -67,8 +67,20 @@ internal sealed partial class Patch {
    new Component("d3d9.dll","",update?"330D9CE79511EF36DA8C4C6AA9901D39357074A463D1AF92F4A9369E64802CC0":"78F3B222FCDFED4F3F3248184A535DFFD045B5891D44A7B9774021943564AB92",update?67584L:65536L)
   };
  }
+ // Both v1.1.0 releases use the same signature. Authenticate the first
+ // one by all six recorded digests, including its original TC cache.
+ static Component[] FirstBilingual(){
+  return new Component[]{
+   new Component("data00100.hfa","61B9D7D0D7A4F222621FEA87CB8CC35009F01696A9B8758EF1038A531CB4CA2D","AE6A38436BA81179C47AE93302C49A06B1404E8C14FCA313CFDBA1DAA93805CC",107569684L),
+   new Component("data00200.hfa","C8F9CF7AB2BE03DD57F80B9AB526B825450A730F453C6FB34B25BA4794DB4E15","F18A877A1699416F946545A34F5D566556ABC6C329C39B0AF9D582EC45CC62E3",6190052L),
+   new Component("data02000.hfa","55FED0A9D2B3AEB3139EE55B4477290CB5538BAD459C66178D04ECFB0CF6D1AF","B4134DBBD681CA1A2C76A0082E9E7D699429A66344A24234A0F8DAEE74877249",1621745648L),
+   new Component("Yozora.bin","","BC55AD0DE2D14C476255CEEA82DB601C67D751369136B7D6333E59CA69B3FAF4",278741836L),
+   new Component("Yozora-TC.bin","","CC2BDF905323DA7415868FB212BDE82B8366E2AAC168E7B3EFE417F205FF1912",269096560L),
+   new Component("d3d9.dll","","7201B142DCE91C8354CF6C02723637FF7CF641D000F4138E78BA130139478AF2",70144L),
+  };
+ }
  static string Journal(Component[] set,bool chapter){
-  return (set==files?Signature:PreviousSignature)+"\r\n"+GameHash+"\r\n"+(chapter?"3":"2")+"\r\n"+String.Join("\r\n",set.Select(c=>c.Name+" "+c.After))+"\r\n";
+  return (set.Length==6?Signature:PreviousSignature)+"\r\n"+GameHash+"\r\n"+(chapter?"3":"2")+"\r\n"+String.Join("\r\n",set.Select(c=>c.Name+" "+c.After))+"\r\n";
  }
  static string ID(bool chapter){return Journal(files,chapter);}
  static List<Component> Parts(bool chapter){return Include(files,chapter);}
@@ -78,12 +90,12 @@ internal sealed partial class Patch {
   Need(Installed && new FileInfo(record).Length<4096,"未找到有效的补丁备份记录。");
   var id=File.ReadAllText(record,Encoding.ASCII);
   Need(knownJournal==null||knownJournal==id,"备份记录已发生变化，已停止操作。");
-  var sets=new[]{files,Previous(true),Previous(false)};
+  var sets=new[]{files,FirstBilingual(),Previous(true),Previous(false)};
   for(int i=0;i<sets.Length;i++){
    foreach(bool chapter in new[]{true,false}){
     if(id!=Journal(sets[i],chapter))continue;
     knownJournal=id;
-    previousVersion=i==0?"":i==1?"1.0.1":"1.0.0";
+    previousVersion=i==0?"":i==1?"1.1.0 初版":i==2?"1.0.1":"1.0.0";
     return Include(sets[i],chapter);
    }
   }
@@ -285,7 +297,7 @@ internal sealed partial class Patch {
      CheckBackup(ReadRecord(),true);
      Need(Digest(Path.Combine(Dir,"WoH.exe"))==GameHash,"游戏主程序版本已改变，请先还原补丁。");
      if(previousVersion.Length>0)return "v"+previousVersion+" 校验通过。请先点「还原原版」，再点「安装补丁」升级。";
-     return "补丁与原包备份校验通过。支持「中文（简体）」与「中文（繁體）」。";
+     return "v1.1.0 标点修订版与原包备份校验通过。";
     }
     var parts=Parts(chapters);
     CheckFresh(parts);
