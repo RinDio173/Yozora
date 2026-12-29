@@ -40,10 +40,13 @@ def face():
     return ImageFont.truetype(str(p),60)
 
 @lru_cache(None)
-def cell(c,i=0):
+def cell(c,i=0,traditional=False):
     """Build the 73px fill and outline, with distinct baselines on the two tiers."""
     x,y=i%14,i%98//14
-    f=face()
+    if traditional:
+        from traditional import tc_font
+        f=tc_font()
+    else:f=face()
     assert bytes(f.getmask(c))!=bytes(f.getmask('\uffff')),repr(c)
     result=[]
     for stroke in (0,3):

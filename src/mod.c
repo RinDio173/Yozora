@@ -1,4 +1,4 @@
-/* Yozora: local, in-game bilingual rendering for the Simplified Chinese slot. */
+/* Yozora: local, in-game bilingual rendering for both Steam Chinese language slots. */
 #define COBJMACROS
 #include <windows.h>
 /* Declare the exported function before the SDK's ordinary declaration. */
@@ -33,6 +33,13 @@ static IDirect3DDevice9 *makeDevice(IDirect3DDevice9*);
 /* Resolve reader input when the full text layer is actually drawn.
    The engine need not submit new glyph data on a stationary line. */
 static int readerUpdated;
+static void activateText(int tc){
+ if(tc==edition)return;
+ dropCard();noteType=0;lastSeen=-1;lastKey=seenKey=-1;nshown=0;
+ memset(cues,0,sizeof(cues));currentCue=-1;readerUpdated=0;
+ InterlockedExchange(&readerLive,0);clearReaderInput();
+ selectBook(tc);settleInk();modeSerial++;layerSerial++;
+}
 static HRESULT putLayer(IDirect3DDevice9*d,Layer*s){
  IDirect3DTexture9*canvas=0;
  HRESULT hr=IDirect3DDevice9_CreateTexture(d,s->width,s->height,1,0,D3DFMT_A8R8G8B8,D3DPOOL_SYSTEMMEM,&canvas,NULL);
@@ -41,9 +48,11 @@ static HRESULT putLayer(IDirect3DDevice9*d,Layer*s){
  if(SUCCEEDED(hr)){
   memset(r.pBits,0,r.Pitch*s->height);
   int stride=r.Pitch/4;
+  int prev=edition;selectBook(s->tags.tc);
   if(s->height==512)paintBubble(r.pBits,stride,s);
   else for(int i=0;i<s->tags.n;i++)paintRow(r.pBits,stride,s->tags.key[i],s->tags.layer,s->tags.alpha);
-  if(s->height==1024&&s->tags.layer==FULL&&s->tags.n>0)paintStudy(r.pBits,stride,s);
+  if(prev==edition&&s->height==1024&&s->tags.layer==FULL&&s->tags.n>0)paintStudy(r.pBits,stride,s);
+  selectBook(prev);
   IDirect3DTexture9_UnlockRect(canvas,0);
   hr=IDirect3DDevice9_UpdateTexture(d,(IDirect3DBaseTexture9*)canvas,s->tex);
   if(SUCCEEDED(hr)){s->serial=modeSerial;s->paint=layerSerial;}
@@ -103,6 +112,7 @@ static HRESULT mod_SetTexture(IDirect3DDevice9*m,DWORD stage,IDirect3DBaseTextur
   stageOne=tx;markerCursor=0;
   Layer*s=findLayer(tx,0);
   if(s&&s->tags.n>0){
+   activateText(s->tags.tc);
    int animated=s->tags.layer==FULL||s->height==512;
    if(animated){
     int id=s->tags.key[s->tags.n-1];
@@ -194,7 +204,7 @@ static HRESULT mod_Present(IDirect3DDevice9*d,const RECT*a,const RECT*b,HWND c,c
  if(book&&seenKey>=0&&bodyRow(seenKey)->count&&(items[bodyRow(seenKey)->first].effect&2)){
   static DWORD prev;DWORD t=GetTickCount()/92;if(t!=prev){modeSerial++;prev=t;}
  }
- if(book&&!readerUpdated)updateStudy();
+ if(book&&!readerUpdated&&(nshown||InterlockedCompareExchange(&readerLive,0,0)||noteType||card))updateStudy();
  readerUpdated=0;
  nshown=0;seenKey=-1;
  return IDirect3DDevice9_Present(d,a,b,c,e);
@@ -205,7 +215,7 @@ static HRESULT mod_Reset(IDirect3DDevice9*d,D3DPRESENT_PARAMETERS*p){
  memset(slots,0,sizeof(slots));stageOne=0;txtTarget=0;markerCursor=0;nshown=0;lastKey=-1;seenKey=-1;card=0;
  HRESULT hr=IDirect3DDevice9_Reset(d,p);
  if(SUCCEEDED(hr)){
-  clearReaderInput();readerUpdated=0;
+  InterlockedExchange(&readerLive,0);clearReaderInput();readerUpdated=0;
   if(p&&p->hDeviceWindow)rememberWindow(p->hDeviceWindow);
  }
  return hr;

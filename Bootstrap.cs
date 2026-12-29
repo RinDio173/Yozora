@@ -14,10 +14,10 @@ using System.Threading;
 [assembly: AssemblyTitle("Yozora 本地生成器")]
 [assembly: AssemblyProduct("Yozora")]
 [assembly: AssemblyCompany("林雕")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 class Builder {
- const string Name="Yozora-Setup-1.0.1-win-x64.exe";
+ const string Name="Yozora-Setup-1.1.0-win-x64.exe";
  static readonly string Root=AppDomain.CurrentDomain.BaseDirectory;
  static readonly string Cache=Path.Combine(Root,"Yozora-Cache");
  static string Work,Src,Runtime;
@@ -144,10 +144,10 @@ class Builder {
   }
   bool fetch=args.Contains("--fetch");
   if(fetch&&(args.Contains("--chs")||args.Contains("--reader")))throw new IOException("请在自动获取与指定本地资料之间选一种方式。");
-  Console.WriteLine("\n  魔法使之夜　·　日中双语补丁　/　Yozora 1.0.1\n  双语版制作　林雕　　　中文翻译　澄空汉化组\n");
+  Console.WriteLine("\n  魔法使之夜　·　日中双语补丁　/　Yozora 1.1.0\n  双语版制作　林雕　　　简中翻译　澄空汉化组　　　繁中译文　Steam 原版\n");
   Console.WriteLine("这是供开发者从源码重建离线安装器的工具。不会运行其他补丁，也不会向游戏目录写入文件。");
   Console.WriteLine("适用于 Steam Windows x64 版　Build 27223256。");
-  Console.WriteLine("首次构建需要联网下载约 155 至 180 MB 的工具、字体和对照底稿，每项均核对 SHA-256。");
+  Console.WriteLine("首次构建需要联网下载约 185 至 210 MB 的工具、字体和对照底稿，每项均核对 SHA-256。");
   Console.WriteLine("缓存保存在生成器旁的 Yozora-Cache。仅源码构建建议预留 3 GB 临时空间。玩家请直接下载 Setup。\n");
   if(!batch){
    Console.WriteLine("  1　只选择 Steam 原版 WoH.exe，另从 GitHub 获取以下两包，约 62 MB");

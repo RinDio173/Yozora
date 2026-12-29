@@ -3,7 +3,7 @@
    presentation. Never use a matching title from another process. */
 static const WCHAR readerProcKey[]=L"Yozora.reader.parent.1";
 static HWND readerWindow,subclassed;
-static volatile LONG edges,mouseLocal,mouseValid;
+static volatile LONG edges,mouseLocal,mouseValid,readerLive;
 static int heldKeys[3];
 static DWORD lastPress[3];
 static int accepted[3];
@@ -34,7 +34,7 @@ static LRESULT CALLBACK readerEvents(HWND w,UINT msg,WPARAM wp,LPARAM lp){
  if(msg==WM_NCDESTROY){
   RemovePropW(w,readerProcKey);
   if(subclassed==w){subclassed=NULL;clearReaderInput();}
- }else if(w==subclassed){
+ }else if(w==subclassed&&InterlockedCompareExchange(&readerLive,0,0)){
   if((msg==WM_KEYDOWN||(msg==WM_SYSKEYDOWN&&!(lp&(1LL<<29))))&&
      wp>=VK_F8&&wp<=VK_F10&&!(lp&(1LL<<30))){
    InterlockedOr(&edges,1<<(wp-VK_F8));
@@ -66,7 +66,7 @@ static void rememberWindow(HWND w){
  HWND root=topOf(w);
  if(engineWindow(root)||(sameProcess(root)&&!engineWindow(readerWindow))){
   if(readerWindow!=root){readerWindow=root;clearReaderInput();}
-  bindReader(root);
+  /* Defer input observation until a Chinese cue is actually on screen. */
  }
 }
 static HWND inputWindow(void){
@@ -84,6 +84,7 @@ static HWND inputWindow(void){
 }
 static int inGame(void){return inputWindow()!=NULL;}
 static int controlEdges(int active,DWORD now){
+ int was=InterlockedExchange(&readerLive,active?1:0);
  int mask=(int)InterlockedExchange(&edges,0),result=0;
  for(int j=0;j<3;j++){
   int down=active&&!!(checkKey(VK_F8+j)&0x8000);
@@ -91,7 +92,7 @@ static int controlEdges(int active,DWORD now){
   /* The key message and polling can arrive on consecutive frames.
      A real key repeat is tagged by Windows. A short tap between two
      frames is still present in the event mask. */
-  if(active&&(message||(down&&!heldKeys[j]))&&
+  if(was&&active&&(message||(down&&!heldKeys[j]))&&
      (!accepted[j]||now-lastPress[j]>=80)){
    result|=1<<j;accepted[j]=1;lastPress[j]=now;
   }

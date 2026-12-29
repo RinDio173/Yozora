@@ -2,6 +2,9 @@
 from ui_cards import *
 from quotes import *
 from make_files import mark
+from tc_archive import tc_mark
+from layout import ROWS,TC,PREFIX,CACHE
+NATIVE=text('og/script_text_zt.ctd')
 from release_data import idx,one,sha
 from compile_db import F_HEADER,F_ROW,F_ITEM,F_HIT,F_GLYPH
 from collections import Counter,defaultdict
@@ -34,7 +37,7 @@ def check_ruby():
  n=Counter();nonkan=[];special=[]
  for k,(src,sp,(zh,zs),defs) in enumerate(ROWS):
   ref,old=parse(SOURCE_JA[k])
-  assert src==ref and parse(SHOW_CN[k])==(zh,zs)
+  assert src==ref and parse(NATIVE[k] if TC else SHOW_CN[k])==(zh,zs)
   assert [x[2]for x in sp if x[3]==0]==[r[2]for r in old],k
   seen=set()
   for l,h,y,kind in sp:
@@ -55,8 +58,8 @@ def check_ruby():
  assert n[0]==4679
 def book_check():
  import mmap
- records,trig,stats=pickle.load(open('layout.pkl','rb'))
- comp=pickle.load(open('compact.pkl','rb'))
+ records,trig,stats=pickle.load(open(PREFIX+'layout.pkl','rb'))
+ comp=pickle.load(open(PREFIX+'compact.pkl','rb'))
  pgs,rep=pages();assert len(stats)==len(pgs)
  assert set(comp)=={k for k in records if k<24121}
  assert all(records[k].items==records[i].items and comp[k].items==comp[i].items for k,i in [(4623,4622),(21344,21343)])
@@ -71,7 +74,7 @@ def book_check():
  print('same text lines',len(SINGLE),'chant',len(CHANTS),'repeated triggers',rep)
  assert all(t[0] in ('B','I','Z','J') for v in records.values()for t in v.items)
  quads=Counter();evidence=Counter();hits=Counter();nonJP=[];han_zh=[];roman_missed=[];mixed=Counter()
- data=open('build/Yozora.bin','rb');db=mmap.mmap(data.fileno(),0,access=mmap.ACCESS_READ)
+ data=open(Path('build')/CACHE,'rb');db=mmap.mmap(data.fileno(),0,access=mmap.ACCESS_READ)
  sig,sz,nrow,ni,nh,ng,npix,nui,nt,*rest=F_HEADER.unpack_from(db,0)
  assert sig==b'YOZORA05'and sz==len(db) and nrow==N*4 and rest==[640,222,512,56]
  positems=F_HEADER.size+nrow*F_ROW.size
@@ -127,7 +130,7 @@ def book_check():
  # time stamps and the original glyph effects. There must be no empty cues.
  from compile_db import phases
  for sec,name in [(2,'chinese'),(3,'chinese_small')]:
-  bank=pickle.load(open(name+'.pkl','rb'))
+  bank=pickle.load(open(PREFIX+name+'.pkl','rb'))
   assert set(bank)==set(comp)
   total=0
   for k,r0 in bank.items():
@@ -227,6 +230,42 @@ def book_check():
  assert not any('辞書形：' in expand(v)[3]for v in hits)
  result('latin_zh_misses',0)
  db.close();data.close()
+def check_tc_atlas(path,entries):
+ # The game takes marker pixels from the grid slot matching the font index.
+ # Verify the packed bytes of each cell as well as the narrower advance.
+ from unpack import dec
+ from extract import unmx
+ from PIL import Image
+ seen=0
+ for cod,pattern,capacity,count in [('001','FONT_zt_%03d.mzp',35,64),
+                                    ('100','FONT_zt_italic_%02d.mzp',3,25),
+                                    ('200','FONT_zt_font3_%02d.mzp',13,10)]:
+  raw=dec(one(path,entries['Font030'+cod+'.ccit']))
+  n,step=struct.unpack_from('<II',raw)
+  assert 0<n<=capacity*98 and step==8
+  start=8+n*step
+  assert struct.unpack_from('<II',raw,start)==(n,20)
+  assert len(raw)==start+8+20*n
+  codes={};sheets={}
+  for b,i in struct.iter_unpack('<II',raw[8:start]):
+   c=b.to_bytes(4,'big').lstrip(b'\0').decode('utf8')
+   if not 0x3400<=ord(c)<0x3440:continue
+   assert c not in codes and i<n
+   codes[c]=i
+   page,x,y=i//98,i%14*73,i%98//14*73
+   assert struct.unpack_from('<5I',raw,start+8+i*20)==(page,x+28,y,17,73)
+   if page not in sheets:
+    sheets[page]=Image.frombytes('L',(1024,1024),unmx(one(path,entries[pattern%page])))
+   tile=sheets[page]
+   for top in (y,y+511):
+    for k in range(8):
+     ink=208 if k in (0,7) or ((ord(c)>>(k-1))&1) else 204
+     assert tile.crop((x+32,top+3+9*k,x+41,top+9+9*k)).getextrema()==(ink,ink)
+     assert tile.getpixel((x+36,top+2+9*k))==204
+  assert len(codes)==len(set(codes.values()))==count
+  if cod=='200':assert set(codes)=={chr(0x3420+i)for i in range(10)}
+  seen+=count
+ result('traditional_verified_marker_cells',seen)
 def hfas():
  from unpack import dec
  for n in ('data00100.hfa','data00200.hfa'):
@@ -235,18 +274,35 @@ def hfas():
   diff=[v for v in ori if one(old,ori[v])!=one(new,dest[v])]
   result(n+'_changed',len(diff))
   if n=='data00100.hfa':
-   assert all(v.startswith(('FONT_zc_','Font020'))for v in diff)
-   for v in ori:
-    if v.startswith('FONT_zc_H'):assert one(new,dest[v])==one(old,ori[v.replace('FONT_zc_','FONT_ja_')])
-   assert one(new,dest['Font020000.ccit'])==one(old,ori['Font000000.ccit'])
+   assert all(v.startswith(('FONT_zc_','Font020','FONT_zt_','Font030'))for v in diff)
+   for lang,code in (('zc','020'),('zt','030')):
+    for v in ori:
+     if v.startswith('FONT_'+lang+'_H'):assert one(new,dest[v])==one(old,ori[v.replace('FONT_'+lang+'_','FONT_ja_')])
+    assert one(new,dest['Font'+code+'000.ccit'])==one(old,ori['Font000000.ccit'])
+   if TC:check_tc_atlas(new,dest)
   else:
-   assert diff==['script_text_zc.ctd']
+   assert diff==['script_text_zc.ctd','script_text_zt.ctd']
+   assert dec(one(old,ori[diff[1]]))==Path('og/script_text_zt.ctd').read_bytes()
+   # The installer builds this table from the player's copy. Strip the
+   # independently stored marker flags and compare every byte, including CRLF.
+   tc=dec(one(new,dest[diff[1]])).decode('utf8').split('\r\n')
+   flags=(D/'tc.flags').read_bytes()
+   assert len(tc)==N+1 and not tc[-1] and len(flags)==len(NATIVE)==N
+   for i,(line,raw,flag) in enumerate(zip(tc,NATIVE,flags)):
+    prefix=('@r' if i in RIPPLE else '')+tc_mark(i) if flag else ''
+    assert line==prefix+raw and flag==(2 if i in RIPPLE else int(bool(flag))),i
+   assert sum(map(bool,flags))==23377
+   result('traditional_source_rows',len(NATIVE))
+   result('traditional_source_ruby',sum(len(parse(s)[1])for s in NATIVE))
+   result('traditional_markers',sum(map(bool,flags)))
    assert dec(one(old,ori['script_text_ja.ctd']))==Path('og/script_text_ja.ctd').read_bytes()
    lines=dec(one(new,dest[diff[0]])).decode('utf8').split('\r\n')
    assert len(lines)==N+1 and lines[-1]==''
    num=0
    for i,(cur,t)in enumerate(zip(lines,SHOW_CN)):
-    if cur==t:continue
+    if cur==t:
+     assert not flags[i];continue
+    assert flags[i]
     assert i not in RHYME and i<24121 and cur==('@r'if i in RIPPLE else '')+mark(i)+t,(i,cur)
     num+=1
    result('render_markers',num)
@@ -254,5 +310,5 @@ def hfas():
  result('game',sha(g/'WoH.exe'))
 if __name__=='__main__':
  check_ruby();book_check();hfas()
- Path('validation.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),'utf8')
+ Path(PREFIX+'validation.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),'utf8')
  print('ALL CHECKS PASSED')

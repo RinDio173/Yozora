@@ -17,7 +17,7 @@ internal sealed class Component {
 }
 internal sealed partial class Patch {
  internal const string Backup = "Yozora.Originals";
- internal const string Signature = "Yozora-v1.0-WoH-27223256";
+ internal const string Signature = "Yozora-v1.1-WoH-27223256";
  internal const string RecordName = "Yozora.txt";
  internal readonly string Dir;
  readonly string store,record;
@@ -55,16 +55,40 @@ internal sealed partial class Patch {
    return BitConverter.ToString(a.ComputeHash(f)).Replace("-","");
  }
  static string Digest(string path) {return NormalFile(path)?Sha(path):"";}
- static string ID(bool chapter) {
-  return Signature+"\r\n"+GameHash+"\r\n"+(chapter?"3":"2")+"\r\n"+String.Join("\r\n",files.Select(c=>c.Name+" "+c.After))+"\r\n";
+ // The allowlist is compiled into the installer. No file name or expected
+ // digest is ever taken from an untrusted backup record.
+ const string PreviousSignature="Yozora-v1.0-WoH-27223256";
+ static Component[] Previous(bool update){
+  return new Component[]{
+   new Component("data00100.hfa",files[0].Before,"57477B3AC9E1C482D5AEA071BBEC9ECFD019F3D95592B995F644FF0C44785933",74535770L),
+   new Component("data00200.hfa",files[1].Before,"80E7B88A81BCC84719C0128751B35E90C2753EDA6AB2576127DA92B4FF65BEBD",5180707L),
+   new Component("data02000.hfa",files[2].Before,"B4134DBBD681CA1A2C76A0082E9E7D699429A66344A24234A0F8DAEE74877249",1621745648L),
+   new Component("Yozora.bin","",update?"BC55AD0DE2D14C476255CEEA82DB601C67D751369136B7D6333E59CA69B3FAF4":"F4725F0597FCCBFA42498CAB67F7CB839D95EF5E94A2BEB68E33E8CFE580474B",update?278741836L:223195992L),
+   new Component("d3d9.dll","",update?"330D9CE79511EF36DA8C4C6AA9901D39357074A463D1AF92F4A9369E64802CC0":"78F3B222FCDFED4F3F3248184A535DFFD045B5891D44A7B9774021943564AB92",update?67584L:65536L)
+  };
  }
- bool ReadRecord(){
-  Need(Installed && new FileInfo(record).Length<4096,"未找到本版本的有效备份记录。");
+ static string Journal(Component[] set,bool chapter){
+  return (set==files?Signature:PreviousSignature)+"\r\n"+GameHash+"\r\n"+(chapter?"3":"2")+"\r\n"+String.Join("\r\n",set.Select(c=>c.Name+" "+c.After))+"\r\n";
+ }
+ static string ID(bool chapter){return Journal(files,chapter);}
+ static List<Component> Parts(bool chapter){return Include(files,chapter);}
+ static List<Component> Include(Component[] set,bool chapter){return set.Where((c,i)=>chapter||i!=2).ToList();}
+ string previousVersion="",knownJournal;
+ List<Component> ReadRecord(){
+  Need(Installed && new FileInfo(record).Length<4096,"未找到有效的补丁备份记录。");
   var id=File.ReadAllText(record,Encoding.ASCII);
-  Need(id==ID(true)||id==ID(false),"备份记录与此版本不匹配。请使用最初安装时的补丁程序。");
-  return id==ID(true);
+  Need(knownJournal==null||knownJournal==id,"备份记录已发生变化，已停止操作。");
+  var sets=new[]{files,Previous(true),Previous(false)};
+  for(int i=0;i<sets.Length;i++){
+   foreach(bool chapter in new[]{true,false}){
+    if(id!=Journal(sets[i],chapter))continue;
+    knownJournal=id;
+    previousVersion=i==0?"":i==1?"1.0.1":"1.0.0";
+    return Include(sets[i],chapter);
+   }
+  }
+  throw new InvalidOperationException("无法识别这份备份记录。请使用最初安装时的补丁程序。");
  }
- static List<Component> Parts(bool chapter){return files.Where((c,i)=>chapter||i!=2).ToList();}
  static void Closed(){
   foreach(string nm in new[]{"WoH","WoH.runtime"}){
    foreach(Process p in Process.GetProcessesByName(nm)){
@@ -113,16 +137,16 @@ internal sealed partial class Patch {
   }
  }
  void Stage(ZipArchive z,Component c){
-  bool cache=c.Name=="Yozora.bin";
-  ZipArchiveEntry e=z.GetEntry(cache?"Yozora.recipe":c.Name+(c.Archive?".diff":""));
+  bool tc=c.Name=="Yozora-TC.bin",cache=tc||c.Name=="Yozora.bin";
+  ZipArchiveEntry e=z.GetEntry(cache?Path.ChangeExtension(c.Name,".recipe"):c.Name+(c.Archive?".diff":""));
   Need(e!=null,"安装数据缺失。请重新取得完整安装器。");
   using(var s=e.Open())
   using(var output=new FileStream(Work(c),FileMode.CreateNew,FileAccess.Write,FileShare.None,1048576,FileOptions.SequentialScan)) {
    ownedStage.Add(Work(c));
    if(cache){
     var input=new BufferedStream(s,131072);
-    OfflineCache.Restore(input,output,c.Size,Work(files[0]),Work(files[1]),step=>{
-     status(44+step*2,step==0?"正在读取本机字库":step==1?"正在对齐日文与译文":"正在生成字形、注音和词卡");
+    OfflineCache.Restore(input,output,c.Size,Work(files[0]),Work(files[1]),tc,step=>{
+     status((tc?54:44)+step,(tc?"繁中　":"简中　")+(step==0?"正在读取本机字库":step==1?"正在对齐日文与译文":"正在生成字形、注音和词卡"));
     });
     Need(input.ReadByte()==-1,"排版数据长度异常。");
    }
@@ -134,6 +158,11 @@ internal sealed partial class Patch {
      for(;;){
       long op=reader.ReadInt32();
       if(op==0)break;
+      if(op==Int32.MinValue){
+       Need(c.Name=="data00200.hfa","繁中剧本位置异常。");
+       LocalResources.TagTraditional(Target(c),reader,output,c.Size-output.Position);
+       continue;
+      }
       Need(Math.Abs(op)<=c.Size-output.Position,"差分数据长度异常。");
       if(op>0)CopyBytes(s,output,op);
       else {
@@ -201,18 +230,19 @@ internal sealed partial class Patch {
   // are checked on the same path as the staging and backup files.
   ulong available,capacity,free;
   Need(GetDiskFreeSpaceEx(Dir,out available,out capacity,out free),"无法查询游戏目录的可用空间。请检查磁盘和目录权限。");
-  Need(available>=(ulong)parts.Sum(c=>c.Size)+67108864UL,"磁盘空间不足。含章节标题建议预留 2.1 GB，取消标题图后建议预留 500 MB。");
+  Need(available>=(ulong)parts.Sum(c=>c.Size)+67108864UL,"磁盘空间不足。含章节标题建议预留 2.5 GB，取消标题图后建议预留 850 MB。");
   Closed();
   Need(!Exists(store),"备份目录已存在，已停止安装。");
   Directory.CreateDirectory(store);
   using(var f=new FileStream(record,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
-   byte[] bytes=Encoding.ASCII.GetBytes(ID(chapters));f.Write(bytes,0,bytes.Length);f.Flush(true);
+   knownJournal=ID(chapters);
+   byte[] bytes=Encoding.ASCII.GetBytes(knownJournal);f.Write(bytes,0,bytes.Length);f.Flush(true);
   }
   try{
    using(Stream resources=Assembly.GetExecutingAssembly().GetManifestResourceStream("Yozora.payload"))
    using(var zip=new ZipArchive(resources,ZipArchiveMode.Read)){
     foreach(var c in parts){
-     int progress=c.Name=="Yozora.bin"?43:c.Name=="d3d9.dll"?65:24+parts.IndexOf(c)*8;
+     int progress=c.Name=="Yozora.bin"?43:c.Name=="Yozora-TC.bin"?53:c.Name=="d3d9.dll"?65:24+parts.IndexOf(c)*8;
      status(progress,"正在生成并校验　"+c.Name);
      Stage(zip,c);
     }
@@ -246,24 +276,23 @@ internal sealed partial class Patch {
     Need(locked,"另一个补丁程序正在工作。");
     Basics(verb!="verify");
     if(verb=="restore"){
-     chapters=ReadRecord();
-     Restore(Parts(chapters),false);
+     Restore(ReadRecord(),false);
      if(Directory.Exists(store))return "原包已还原。备份目录中另有无法确认的文件，已保留。";
      return "原版资源已还原。游戏存档与个人显示设置已保留。";
     }
     if(Installed){
      Need(verb=="verify","已经安装或保留了备份。请先检查或还原原版。");
-     chapters=ReadRecord();
-     CheckBackup(Parts(chapters),true);
+     CheckBackup(ReadRecord(),true);
      Need(Digest(Path.Combine(Dir,"WoH.exe"))==GameHash,"游戏主程序版本已改变，请先还原补丁。");
-     return "本版补丁与原包备份校验通过。请在游戏中选择简体中文。";
+     if(previousVersion.Length>0)return "v"+previousVersion+" 校验通过。请先点「还原原版」，再点「安装补丁」升级。";
+     return "补丁与原包备份校验通过。支持「中文（简体）」与「中文（繁體）」。";
     }
     var parts=Parts(chapters);
     CheckFresh(parts);
     if(verb=="verify")return "原版文件校验通过，可以安装。";
     Need(verb=="install","未知的操作。");
     Install(parts,chapters);
-    return "安装完成。请从 Steam 启动游戏并使用简体中文，切换语言后请重启游戏。";
+    return "安装完成。游戏语言请选择「中文（简体）」或「中文（繁體）」。";
    }finally{if(locked)guard.ReleaseMutex();}
   }
  }

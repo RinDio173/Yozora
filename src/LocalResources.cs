@@ -88,6 +88,43 @@ internal static class LocalResources {
             return k;
         }
     }
+    // The installer contains a byte per cue, never a copy of the ZT story.
+    // Repack the local text verbatim apart from the three marker cells.
+    internal static void TagTraditional(string path,BinaryReader flags,Stream file,long available) {
+        const string name="script_text_zt.ctd";
+        var enc=new UTF8Encoding(false,true);
+        var data=Read(path,new[]{name},false)[name];
+        string[] lines=enc.GetString(data).Split('\n');
+        Check(lines.Length==24135&&lines[24134]=="");
+        var text=new StringBuilder(data.Length);
+        for(int i=0;i<24134;i++){
+            byte flag=flags.ReadByte();
+            Check(flag<=2&&lines[i].EndsWith("\r",StringComparison.Ordinal));
+            if(flag==2)text.Append("@r");
+            if(flag!=0&&i>=19667&&i<=20466){
+                int k=i-19667;
+                text.Append((char)(0x3420+k/100)).Append((char)(0x3420+k/10%10)).Append((char)(0x3420+k%10));
+            }
+            else if(flag!=0)text.Append((char)(0x3420+(i>>10))).Append((char)(0x3400+((i>>5)&31))).Append((char)(0x3420+(i&31)));
+            text.Append(lines[i]).Append('\n');
+        }
+        byte[] raw=enc.GetBytes(text.ToString());
+        Check(567L+raw.Length+(raw.Length+127)/128<=available);
+        ulong sum=0;
+        uint[] weights={233,277,311,433};
+        for(int i=0;i<raw.Length;i++)sum=unchecked((sum+raw[i])*weights[i&3]);
+        using(var w=new BinaryWriter(file,Encoding.ASCII,true)){
+            w.Write(Encoding.ASCII.GetBytes("LenZuCompressor\0"));
+            w.Write(49);w.Write(48);w.Write(0L);
+            w.Write(raw.Length);w.Write((uint)(sum>>32));w.Write((uint)sum);w.Write(raw.Length);
+            w.Write(new byte[]{6,7,7,14,7,2,128});
+            for(int i=0;i<128;i++)w.Write(1);
+            for(int i=0;i<raw.Length;i+=128){
+                int n=Math.Min(raw.Length-i,128);
+                w.Write((byte)(128-n));w.Write(raw,i,n);
+            }
+        }
+    }
     // Both script tables in the staged archive use a 7-bit full weight table.
     static byte[] Script(byte[] raw) {
         Check(raw.Length>567&&Encoding.ASCII.GetString(raw,0,16)=="LenZuCompressor\0");

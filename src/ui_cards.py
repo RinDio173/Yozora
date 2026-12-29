@@ -4,7 +4,8 @@ from layout import *
 from PIL import ImageDraw,ImageFont
 import zipfile
 RZ={v:k for k,v in REAL.items() if ('Z',k) in FONTINFO}
-RZ.update({'「':'谑','」':'軟','『':'倔','』':'匐'})
+if TC:RZ={c:c for L,c in FONTINFO if L=='Z'}
+else:RZ.update({'「':'谑','」':'軟','『':'倔','』':'匐'})
 names={
  '青子':'青子','草十郎':'草十郎','有珠':'有珠','蒼崎':'苍崎','橙子':'橙子','鳶丸':'鸢丸','静希':'静希','久遠寺':'久远寺',
  '木乃美':'木乃美','槻司':'槻司','律架':'律架','久万梨':'久万梨','詠梨':'咏梨','唯架':'唯架','土桔':'土桔','芳助':'芳助','金鹿':'金鹿','由里彦':'由里彦','周瀬':'周濑','文柄':'文柄','三咲':'三咲'}
@@ -87,6 +88,7 @@ def expand(vals):
  return w.translate(tr),y.translate(tr),pos_label(part),df.translate(tr),lvl,tone,lemma.translate(tr)
 
 NOTES=['F8    日中对照','F8    日文原文','F9    全部注音','F9    仅原作注音','F9    隐藏注音','F10    悬停查词　开','F10    悬停查词　关','F8    仅中文']
+if TC:NOTES=traditional.NOTES
 @lru_cache(None)
 def font_backup():
  f=ImageFont.truetype(__import__('os').environ['YZ_FONT'],60)
@@ -98,9 +100,10 @@ def backup(ch):
  if '\u3400'<=ch<='\u9fff':
   # Keep Chinese definitions on the same SC baseline as the story.
   from serif import cell,face
-  if bytes(face().getmask(ch))!=bytes(face().getmask('\uffff')):
+  serif_face=traditional.tc_font() if TC else face()
+  if bytes(serif_face.getmask(ch))!=bytes(serif_face.getmask('\uffff')):
    fallback.add(ch)
-   return tuple(im.point(lambda v:max(v-204,0)*5)for im in cell(ch))
+   return tuple(im.point(lambda v:max(v-204,0)*5)for im in cell(ch,0,TC))
  f=font_backup()
  assert bytes(f.getmask(ch))!=bytes(f.getmask('\uffff')),repr(ch)
  im=Image.new('L',(73,73))
@@ -145,6 +148,9 @@ def uicell(L,c,s):
  if L=='J' and c not in GID and ('J',c) not in FONTINFO:
   if c in RZ:code=RZ[c];L='Z'
   else:L='S'
+ if TC and L=='Z' and FONTINFO[L,code][0]:
+  L='J' if ('J',c) in FONTINFO else 'S'
+  code=c
  if L=='S':wide=round(.922*s)
  else:wide=width(L,code,s)
  return L,code,wide
@@ -217,6 +223,10 @@ def typeset(vals):
   level=level.replace('原作读音','').strip()
   rd+='　原作'
  meta='　'.join(a for a in [part,pitch,level] if a)
+ if TC:
+  meta=traditional.ui(meta)
+  df=traditional.ui(df)
+  if source:source_key=traditional.ui(source_key)
  preferred=(46,33,28,32,30)
  for h,rs,ms,bs,ls in (preferred,(42,30,26,30,28),(38,28,25,28,26)):
   maxinner=712
@@ -265,6 +275,7 @@ def typeset(vals):
   if lemma:
    if lemma.startswith('读音　'):key='辞书读音';lemma2=lemma[3:]
    else:key='辞书形';lemma2=lemma
+   if TC:key=traditional.ui(key)
    prefix=size('Z',key,ls)+20
    for i,line in enumerate(split('J',lemma2,ls,inner-prefix)):
     if not i:label(out,'Z',key,ls,px,y,2)

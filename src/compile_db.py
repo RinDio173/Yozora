@@ -32,7 +32,7 @@ def phases(r,play):
  return total,[round(t*255/max(1,total-1)) for t in times]
 
 def compile_db(to):
- records,triggers,pagestats=pickle.load(open('layout.pkl','rb'))
+ records,triggers,pagestats=pickle.load(open(PREFIX+'layout.pkl','rb'))
  chars={};plan=[];letters=bytearray();pixels=bytearray()
  lex={}
  def word(vals):
@@ -57,7 +57,7 @@ def compile_db(to):
     half,num,_=FONTINFO[L,c]
     page,cell=divmod(num,98)
     if L=='J':sheet=('FONT_ja_H%02d' if half else 'FONT_ja_%03d')%page
-    if L=='Z' and not half:sheet='FONT_zc_%03d'%page
+    if L=='Z' and not half:sheet=('FONT_zt_%03d' if TC else 'FONT_zc_%03d')%page
     if L=='B':sheet='FONT_ja_font3_%02d'%page
     if L=='I':sheet='FONT_ja_italic_%02d'%page
     if sheet:sheet+='.mzp'
@@ -66,13 +66,13 @@ def compile_db(to):
    pixels.extend(Image.merge('LA',(mask,edge)).tobytes())
   return chars[key]
  rows=bytearray();items=bytearray();hits=bytearray()
- compact=pickle.load(open('compact.pkl','rb'))
+ compact=pickle.load(open(PREFIX+'compact.pkl','rb'))
  for number in range(N*4):
   if number==N:records=compact
   if number==N*2:
    del records,compact
-   records=pickle.load(open('chinese.pkl','rb'))
-  if number==N*3:records=pickle.load(open('chinese_small.pkl','rb'))
+   records=pickle.load(open(PREFIX+'chinese.pkl','rb'))
+  if number==N*3:records=pickle.load(open(PREFIX+'chinese_small.pkl','rb'))
   k=number%N
   if k not in records or k>=24121:
    rows.extend(bytes(F_ROW.size));continue
@@ -95,4 +95,4 @@ def compile_db(to):
  to.write_bytes(head+db)
  import json
  to.with_suffix('.tiles.json').write_text(json.dumps(plan,separators=(',',':')),encoding='ascii')
-if __name__=='__main__':compile_db(Path('build/Yozora.bin'))
+if __name__=='__main__':compile_db(Path('build')/CACHE)

@@ -59,7 +59,7 @@ def chapter(old,new,pos):
 def delta(index):
  nm=ARCHIVES[index];source=g/nm
  src=idx(source);d=bytearray(struct.pack('<12sI',b'HUNEXGGEFA10',len(src)))
- swaps=0;parts=[];cur=0
+ swaps=0;parts=[];cur=0;tc_entry=None
  if index!=2:
   new=idx(D/nm)
   assert list(src)==list(new)
@@ -71,20 +71,28 @@ def delta(index):
   else:
    nv=one(D/nm,new[name])
    if one(source,pos)!=nv:
-    assert 'zc' in name or name.startswith('Font020')
+    assert name.startswith(('FONT_zc_','FONT_zt_','Font020','Font030')) or name in ('script_text_zc.ctd','script_text_zt.ctd')
     parts0=[nv];swaps+=1
+    if name=='script_text_zt.ctd':tc_entry=nv
   total=sum(len(p) if isinstance(p,bytes) else p[1] for p in parts0)
   d+=struct.pack('<96sII24x',name.encode(),cur,total);cur+=total
   for part in parts0:
    if isinstance(part,tuple) and parts and isinstance(parts[-1],tuple) and sum(parts[-1])==part[0]:
     parts[-1]=(parts[-1][0],parts[-1][1]+part[1])
    else:parts.append(part)
+ assert index!=1 or (tc_entry is not None and swaps==2)
  assert swaps>0 and (index!=2 or swaps==4)
  target=R/(nm+'.diff');hashout=hashlib.sha256()
  with target.open('wb') as out,source.open('rb') as orig:
   out.write(b'YDF1')
   for op in [bytes(d)]+parts:
-   if isinstance(op,bytes):
+   if index==1 and op is tc_entry:
+    # Reserve a command for reconstructing ZT from the verified base archive.
+    flags=(D/'tc.flags').read_bytes()
+    assert len(flags)==24134 and set(flags)=={0,1,2}
+    out.write(struct.pack('<i',-2147483648));out.write(flags)
+    hashout.update(op)
+   elif isinstance(op,bytes):
     assert len(op)>0
     out.write(struct.pack('<i',len(op)));out.write(op);hashout.update(op)
    else:
@@ -105,14 +113,14 @@ def deltas():
  (R/'deltas.json').write_text(json.dumps(info),'utf8')
 def payload():
  info=json.loads((R/'deltas.json').read_text())
- for f in ('Yozora.bin','d3d9.dll'):
+ for f in ('Yozora.bin','Yozora-TC.bin','d3d9.dll'):
   info.append([f,'',sha(D/f),(D/f).stat().st_size])
  from offline import make_recipe
- make_recipe(D/'Yozora.bin',R/'Yozora.recipe')
+ for key in ('Yozora','Yozora-TC'):make_recipe(D/(key+'.bin'),R/(key+'.recipe'))
  with zipfile.ZipFile(R/'payload.zip','w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
   for name,before,after,size in info:
    f=R/(name+'.diff') if before else D/name
-   if name=='Yozora.bin':f=R/'Yozora.recipe'
+   if name.endswith('.bin'):f=R/(Path(name).stem+'.recipe')
    z.write(f,f.name)
    print('Offline payload',f.name,z.getinfo(f.name).compress_size)
  with (R/'Hashes.cs').open('w',encoding='utf-8-sig') as f:

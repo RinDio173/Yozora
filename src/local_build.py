@@ -37,7 +37,7 @@ def prepare():
     from unpack import unpack
     from extract import unmx,extract
     unpack('og',g/'data00100.hfa',r'Font\w+\.ccit$')
-    unpack('og',g/'data00200.hfa','script_text_(zc|ja)')
+    unpack('og',g/'data00200.hfa','script_text_(zc|zt|ja)')
     for i in range(5):unpack('chs',g/f'data01{i}00.hfa',r'.+\.chs$')
     extract()
     raw=next(data for name,data in hfa(g/'data00100.hfa') if name=='FONT_GAIJI_00.mzp')
@@ -65,9 +65,12 @@ def main():
     run('3 / 9　对齐中日文本和注音','readings.py')
     run('4 / 9　核对词形','morph_check.py')
     run('5 / 9　逐页排版','layout.py')
-    run('6 / 9　生成简中资源差异','make_files.py')
+    run('5 / 9　排版 Steam 原版繁中剧本','layout.py','--tc')
+    run('6 / 9　生成简繁中文资源差异','make_files.py')
     run('7 / 9　生成词卡和回看字形','comp2.py')
-    run('8 / 9　分层检查','validate.py')
+    run('7 / 9　生成繁中词卡和回看字形','comp2.py','--tc')
+    run('8 / 9　检查简中','validate.py')
+    run('8 / 9　检查繁中','validate.py','--tc')
     run('8 / 9　编译渲染模块','nativebuild.py')
     sp.run([str(Path('build/check_cards.exe').resolve())],check=True)
     run('9 / 9　收录署名和许可','notices.py')

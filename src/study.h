@@ -75,10 +75,11 @@ static void changeCard(const Hit*next,DWORD now){
 }
 static void updateStudy(void){
  DWORD now=clockMs();
- HWND target=inputWindow();
+ HWND target=nshown&&seenKey>=0?inputWindow():NULL;
  int active=target&&book&&nshown&&seenKey>=0;
+ if(active)bindReader(target);
  int keys=controlEdges(active,now);
- int advance=pressed(VK_RETURN)|pressed(VK_SPACE)|pressed(VK_LBUTTON);
+ int advance=active&&(pressed(VK_RETURN)|pressed(VK_SPACE)|pressed(VK_LBUTTON));
  const Hit*under=NULL;
  if(active){
   if(advance&&unfinished(seenKey)&&now-cues[seenKey].start>55)endCue(seenKey);

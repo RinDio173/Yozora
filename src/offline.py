@@ -28,11 +28,11 @@ def sample_kernel(width):
         assert sum(abs(v) for v in values)*255+(1<<21)<2**31
         yield struct.pack('<BB'+'i'*len(values),a,b-a,*values)
 
-def scripts(game_text):
+def scripts(game_text,tc):
     from base import hfa
     result=[]
     for name,raw in hfa(game_text):
-        if name!='script_text_zc.ctd':continue
+        if name!=('script_text_zt.ctd' if tc else 'script_text_zc.ctd'):continue
         # The translated CTD uses the fixed literal format produced by pack.py.
         assert raw[48:55]==bytes([6,7,7,14,7,2,128])
         plain=b''.join(raw[p+1:p+129] for p in range(567,len(raw),129))
@@ -70,7 +70,7 @@ def make_recipe(source,target):
     assert end<=pbytes<end+4 and not any(data[pos+end:pos+pbytes])
     assert len(set(zip(codes,faces)))==ng
     # Reuse local script positions. Separate contexts are kept for Japanese and Chinese.
-    source_lines=scripts(source.parent/'data00200.hfa')
+    source_lines=scripts(source.parent/'data00200.hfa',source.name=='Yozora-TC.bin')
     assert all(len(ls)==nrows//4+1 and max(ord(c) for row in ls for c in row)<=65535 for ls in source_lines)
     xy=np.ndarray((ni,2),dtype='<i2',buffer=items,strides=(12,2))
     gid=np.ndarray((ni,),dtype='<u4',buffer=items,offset=4,strides=(12,))

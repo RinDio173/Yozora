@@ -5,10 +5,13 @@ static int logBit(const U32*src,int pitch,int x,int y){
  return n<5?0:(n>=10&&n<=26?1:-1);
 }
 static int logTag(const U32*src,int pitch,int top){
- int id=0;
+ int id=0,tc=0,compact=0;
  for(int k=0;k<3;k++){
   int x=214+6*k;
-  if(logBit(src,pitch,x,top+28)!=1||logBit(src,pitch,x,top+62)!=1||logBit(src,pitch,x,top+57)!=(k==0))return -1;
+  int flag=logBit(src,pitch,x,top+57);
+  if(logBit(src,pitch,x,top+28)!=1||logBit(src,pitch,x,top+62)!=1||flag<0||(!k&&!flag))return -1;
+  if(k==1)compact=flag;
+  if(k==2)tc=flag;
   int a=0;
   for(int j=0;j<5;j++){
    int on=logBit(src,pitch,x,top+32+j*5);
@@ -17,7 +20,8 @@ static int logTag(const U32*src,int pitch,int top){
   }
   id=id*32+a;
  }
- return id<24121&&rows[24134+id].count?id:-1;
+ int tagged=decodeTag(id,compact,tc);id=tagged&ID_MASK;
+ return tagged>=0&&id<24121&&rows[24134+id].count?tagged:-1;
 }
 static U32 mixInk(U32 dst,U32 src,int v){
  int iv=255-v;
@@ -64,7 +68,7 @@ static int optionKey(const U32*src,int pitch,int top){
  int x=162;
  while(x<960&&(int)((line[x]>>16)&255)-bg<10)x++;
  if(x>=960)return -1;
- int value=0;
+ int value=0,tc=0;
  for(int k=0;k<3;k++){
   int digit=0;
   for(int j=0;j<8;j++){
@@ -73,13 +77,13 @@ static int optionKey(const U32*src,int pitch,int top){
    if(delta>31||delta< -5)return -1;
    int bit=delta>=9;
    if((j==0||j==7)&&!bit)return -1;
-   if(j==6&&bit!=(k==0))return -1;
+   if(j==6){if(k<2&&bit!=(k==0))return -1;if(k==2)tc=bit;}
    if(j>0&&j<6&&bit)digit|=1<<(j-1);
   }
   value=value*32+digit;
  }
  if(value<24015||value>24120||!rows[value+24134].count||reviewRow(value)->kind>82)return -1;
- return value;
+ return value|(tc?TC_BIT:0);
 }
 static void paintChoice(U32*dst,int pitch,int top,int key){
  const Row*r=reviewRow(key);
@@ -123,8 +127,14 @@ static int uploadSheet(IDirect3DDevice9*d,IDirect3DBaseTexture9*dest,const U32*s
   D3DLOCKED_RECT lr;
   if(SUCCEEDED(IDirect3DTexture9_LockRect(tx,0,&lr,0,0))){
    for(int y=0;y<2048;y++)memcpy((Byte*)lr.pBits+lr.Pitch*y,src+pitch*y,2048*4);
-   for(int i=0;i<6;i++)if(s->ids[i]>=0)paintReview(lr.pBits,lr.Pitch/4,59+i*232,s->ids[i]);
-   for(int i=0;i<11;i++)if(s->choices[i]>=0)paintChoice(lr.pBits,lr.Pitch/4,227+i*50,s->choices[i]);
+   int prev=edition;
+   for(int i=0;i<6;i++)if(s->ids[i]>=0){
+    selectBook(!!(s->ids[i]&TC_BIT));paintReview(lr.pBits,lr.Pitch/4,59+i*232,s->ids[i]&ID_MASK);
+   }
+   for(int i=0;i<11;i++)if(s->choices[i]>=0){
+    selectBook(!!(s->choices[i]&TC_BIT));paintChoice(lr.pBits,lr.Pitch/4,227+i*50,s->choices[i]&ID_MASK);
+   }
+   selectBook(prev);
    IDirect3DTexture9_UnlockRect(tx,0);
    ok=SUCCEEDED(IDirect3DDevice9_UpdateTexture(d,(IDirect3DBaseTexture9*)tx,dest));
    if(ok)s->mode=sheetMode();

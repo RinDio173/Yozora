@@ -15,9 +15,9 @@ using System.Text.RegularExpressions;
 [assembly: AssemblyDescription("Yozora / Steam ver 1.2 / Build 27223256")]
 [assembly: AssemblyProduct("Yozora")]
 [assembly: AssemblyCompany("林雕")]
-[assembly: AssemblyCopyright("双语版制作　林雕　|　中文翻译　澄空汉化组　|　注音与词典参考　《魔夜读本》")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyCopyright("双语版制作　林雕　|　简中翻译　澄空汉化组　|　繁中译文　Steam 官方　|　注音与词典参考　《魔夜读本》")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 internal sealed partial class Setup:Form {
  const string Game="WITCH ON THE HOLY NIGHT";
  static Image LoadSkin(string name) {
@@ -211,9 +211,10 @@ internal sealed partial class Setup:Form {
   Rule(g,66,290,174);Rule(g,554,778,174);
   Diamond(g,D(299),D(174),D(3),ice,false);Diamond(g,D(545),D(174),D(3),ice,false);
   TextArt(g,26,D(422),D(174));
-  for(int i=0;i<7;i++){
-   int y=205+30*i;
-   int l=i==6?42:27+i*2;
+  int[] labels={27,29,47,31,33,35,37,42};
+  for(int i=0;i<labels.Length;i++){
+   int y=203+27*i;
+   int l=labels[i];
    TextArt(g,l,D(283)-(int)Math.Round(Boxes[l].Width*scale/4),D(y));
    Diamond(g,D(307),D(y),D(2),ice,true);
    TextArt(g,l+1,D(332)+(int)Math.Round(Boxes[l+1].Width*scale/4),D(y));
@@ -229,7 +230,7 @@ internal sealed partial class Setup:Form {
   licenses.Visible=on;
   back.Visible=on;
   if(on){
-   back.Focus();AccessibleDescription="双语版制作 林雕。中文翻译 澄空汉化组。注音与词典参考 《魔夜读本》v1.2。外来语参考 EDRDG 的 JMdict，词典数据采用 CC BY-SA 4.0。";
+   back.Focus();AccessibleDescription="双语版制作 林雕。简中翻译 澄空汉化组。繁中译文 Steam 官方。注音与词典参考 《魔夜读本》v1.2。外来语参考 EDRDG 的 JMdict，词典数据采用 CC BY-SA 4.0。";
   }else{AccessibleDescription="";about.Focus();}
   Invalidate();
  }
@@ -359,7 +360,7 @@ internal sealed partial class Setup:Form {
  [DllImport("user32.dll")]static extern IntPtr SendMessage(IntPtr hwnd,uint msg,IntPtr a,IntPtr b);
  [DllImport("user32.dll")]static extern uint GetDpiForSystem();
  internal Setup(){
-  Text="魔法使之夜　日中双语补丁   |   Yozora 1.0.1";
+  Text="魔法使之夜　日中双语补丁   |   Yozora 1.1.0";
   StartPosition=FormStartPosition.CenterScreen; FormBorderStyle=FormBorderStyle.None;
   MaximizeBox=false;MinimizeBox=true;ShowIcon=false;
   AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;BackColor=Color.FromArgb(3,31,49);
@@ -407,7 +408,7 @@ internal sealed partial class Setup:Form {
   tips.SetToolTip(close,"关闭  Esc");tips.SetToolTip(mini,"最小化");tips.SetToolTip(browse,"选择 Steam 目录中的 WoH.exe");
   install.Click+=delegate{Run("install");};verify.Click+=delegate{Run("verify");};restore.Click+=delegate{Run("restore");};
   folder=Find();EnableState();
-  Status(0,folder==""?"请选择 Steam 游戏目录中的 WoH.exe。":hasRecord?"检测到补丁记录。可检查文件或还原原版。":"请先退出游戏，安装后在游戏中选择「简体中文」。",false);
+  Status(0,folder==""?"请选择 Steam 游戏目录中的 WoH.exe。":hasRecord?"检测到补丁记录。升级请先点「还原原版」，再点「安装补丁」。":"请先退出游戏。简中采用澄空译文，繁中沿用 Steam 官方译文。",false);
   FormClosing+=delegate(object sender,FormClosingEventArgs e){if(busy&&e.CloseReason==CloseReason.UserClosing)e.Cancel=true;};
  }
  void EnableState(){

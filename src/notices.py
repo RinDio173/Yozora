@@ -20,8 +20,9 @@ def pack():
         ('学习分级　JLPT','JLPT-supplement.md'),
         ('Open Anki JLPT　许可','Open-Anki-JLPT.txt'),
         ('词表许可　CC BY-SA 4.0','CC-BY-SA-4.0.txt'),
-        ('正文补字　思源宋体','SourceHanSerifSC-OFL.txt'),
+        ('正文与补字　思源宋体','SourceHanSerifSC-OFL.txt'),
         ('补字字体　Noto Serif SC','NotoSerifSC-OFL.txt'),
+        ('词卡繁化　OpenCC','OpenCC-LICENSE.txt'),
     ]
     Path('release').mkdir(exist_ok=True)
     with zipfile.ZipFile('release/notices.zip','w',compression=zipfile.ZIP_DEFLATED,compresslevel=9)as z:

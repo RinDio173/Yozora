@@ -23,6 +23,20 @@ static const Byte*pixels;
 static const Panel*panels;
 static const U32 *frameSkin,*helpSkin;
 static wchar_t basePath[1024],configPath[1080];
+/* Each cache is checked once. Selecting a language only changes immutable
+   views, so neither a registry setting nor a save file is needed. */
+static const Header*editions[2];
+static int edition;
+static void bindBook(const Header*h){
+ book=h;
+ rows=(const Row*)(h+1);items=(const Item*)(rows+h->nrow);hits=(const Hit*)(items+h->nitem);
+ glyphs=(const Glyph*)(hits+h->nhit);pixels=(const Byte*)(glyphs+h->nglyph);
+ panels=(const Panel*)(pixels+h->npixel);
+ frameSkin=(const U32*)(panels+h->flags[0]);helpSkin=frameSkin+640*222;
+}
+static void selectBook(int tc){
+ if(edition!=tc){bindBook(editions[tc]);edition=tc;}
+}
 static BOOL setBook(const Header*h,DWORD actual){
  if(actual<sizeof(*h)||memcmp(h->sig,"YOZORA05",8)||h->length!=actual||h->nrow!=96536||h->npixel%4||h->ntext%4)return FALSE;
  uint64_t n=sizeof(*h)+(uint64_t)sizeof(Row)*h->nrow+(uint64_t)sizeof(Item)*h->nitem+(uint64_t)sizeof(Hit)*h->nhit+(uint64_t)sizeof(Glyph)*h->nglyph+h->npixel+h->ntext;
@@ -61,12 +75,11 @@ static BOOL setBook(const Header*h,DWORD actual){
  }
  book=h;return TRUE;
 }
-static BOOL openBook(void){
- if(book)return TRUE;
+static BOOL mapBook(int tc){
  wchar_t fn[1080];DWORD n=GetModuleFileNameW(NULL,basePath,1024);
  if(!n||n>=1024)return FALSE;
  wchar_t *s=wcsrchr(basePath,L'\\');if(!s)return FALSE;s[1]=0;
- wcscpy(fn,basePath);wcscat(fn,L"Yozora.bin");wcscpy(configPath,basePath);wcscat(configPath,L"Yozora.ini");
+ wcscpy(fn,basePath);wcscat(fn,tc?L"Yozora-TC.bin":L"Yozora.bin");wcscpy(configPath,basePath);wcscat(configPath,L"Yozora.ini");
  HANDLE file=CreateFileW(fn,GENERIC_READ,FILE_SHARE_READ,0,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,0);
  if(file==INVALID_HANDLE_VALUE)return FALSE;
  LARGE_INTEGER length;
@@ -76,7 +89,16 @@ static BOOL openBook(void){
  const Header*h=MapViewOfFile(mapping,FILE_MAP_READ,0,0,0);CloseHandle(mapping);
  if(!h)return FALSE;
  if(!setBook(h,(DWORD)length.QuadPart)){UnmapViewOfFile(h);return FALSE;}
+ editions[tc]=h;
  return TRUE;
+}
+static BOOL openBook(void){
+ if(book)return TRUE;
+ if(!mapBook(0)||!mapBook(1)){
+  if(editions[0])UnmapViewOfFile(editions[0]);
+  editions[0]=NULL;book=NULL;return FALSE;
+ }
+ edition=0;bindBook(editions[0]);return TRUE;
 }
 enum {FULL=0,FILL=1,EDGE=2};
 static int rubyMode=0,translation=1,study=1;

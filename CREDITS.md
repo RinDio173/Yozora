@@ -1,14 +1,15 @@
 # 制作与致谢
 
 **双语版制作　林雕**<br>
-日中对照排版、游戏内注音与词卡、渲染适配、中文校订及安装工具。
+日中对照排版、游戏内注音与词卡、渲染适配、简中校订及安装工具。
 
 ## 原作与中文
 
 | 项目 | 来源与本版使用范围 |
 |---|---|
-| 日文原文、演出与界面 | [TYPE-MOON《魔法使之夜》Steam 版](https://store.steampowered.com/app/2052410/)。构建时以原版剧情表、原作注音和演出指令为准。安装时从玩家本地读取日文文本和字库，用于还原正文、注音和拉丁字形。 |
-| 中文翻译 | **澄空汉化组**。感谢原 PC 版汉化人员。中文内容、标点和字形以 WoH_CHS 2.0.0 配套资料为准，双语版在逐页对读后另作校订，涉及译意、字词、标点、错序和上标范围。校订由林雕负责。 |
+| 日文原文、演出与界面 | [TYPE-MOON《魔法使之夜》Steam 版](https://store.steampowered.com/app/2052410/)。构建时以原版剧情表、原作注音和演出指令为准。安装时从玩家本地读取日文、繁中剧本和字库，用于还原正文、注音和拉丁字形。 |
+| 简中翻译 | **澄空汉化组**。感谢原 PC 版汉化人员。简中内容、标点和字形以 WoH_CHS 2.0.0 配套资料为准，双语版在逐页对读后另作校订，涉及译意、字词、标点、错序和上标范围。校订由林雕负责。 |
+| 繁中译文 | **Steam 版官方繁体中文**。考量繁簡中文的常用詞彙與表達習慣有所不同，繁體中文劇本直接沿用 Steam 版的官方繁中譯文，保留原有用語與標點。簡中校訂只用於簡體中文。 |
 | 重制版移植 | ruje0504／孤松夜影等，参见[移植发布公告与使用说明](https://mahotsukaicn.github.io/2022/09/18/MainPost/)。 |
 | Steam 移植 | KurikoMoe 的 [WoH_CHS 2.0.0](https://github.com/kurikomoe/WoH_CHS/releases/tag/v2.0.0)。本版对照[固定版本的底稿](https://github.com/kurikomoe/WoH_CHS/blob/6328b99d37c9d9e89cb4a9fbac83f60789d599a9/patches/data/woh_chs_fixed.txt)还原重映射字符，实际读取 2.0.0 的译文、字库和可选章节图。 |
 | 字体对齐与四张章节标题图修正 | sprinox，依 WoH_CHS 随附说明署名。参见[上游贡献](https://github.com/kurikomoe/WoH_CHS/pull/4)。 |
@@ -33,7 +34,8 @@
 ## 界面、字体和构建工具
 
 - 词卡框、提示条与安装按钮分别取材于游戏的 `dialog_win.cbg`、`mode_help.cbg` 和 `sel_win.cbg`，由本版重新排版。本仓库配图来自独立游戏副本和实际安装界面。游戏内界面与说明配图均未使用生成式图像。
-- 日文和拉丁字母使用游戏日文字库。中文沿用澄空字库，校订中新用到的汉字和词卡中的汉字缺字按上游字号与字重用 [思源宋体简体 Bold](https://github.com/adobe-fonts/source-han-serif) 补齐。© Adobe，遵循 [SIL Open Font License 1.1](docs/licenses/SourceHanSerifSC-OFL.txt)。安装器等界面的其余缺字采用 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) 补字，遵循 [SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/notoserifsc/OFL.txt)。
+- 日文和拉丁字母使用游戏日文字库。简中沿用澄空字库，校订中新用到的汉字和词卡中的汉字缺字按上游字号与字重用 [思源宋体简体 Bold](https://github.com/adobe-fonts/source-han-serif) 补齐。繁中正文使用同系列的思源宋体繁体 Bold，字重、字号与描边按照简中版配置。© Adobe，遵循 [SIL Open Font License 1.1](docs/licenses/SourceHanSerifSC-OFL.txt)。安装器等界面的其余缺字采用 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) 补字，遵循 [SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/notoserifsc/OFL.txt)。
+- 部分詞卡的中文釋義和標籤由 [OpenCC 1.4.2](https://github.com/BYVoid/OpenCC) 轉為繁體，可能保留簡中用語。日文、外語原詞及遊戲劇本均不經過此轉換。感謝 BYVoid 與 OpenCC 貢獻者，隨附 [Apache License 2.0](docs/licenses/OpenCC-LICENSE.txt)。
 - 资源读取使用 loicfrance 的 [mahoyo_tools](https://github.com/loicfrance/mahoyo_tools/tree/2d3f47c8cc3c31ad1f5d4c62b1726ce460331ae2) 中的部分解码模块。构建还使用 [Python](https://www.python.org/)、[Pillow](https://python-pillow.org/)、[NumPy](https://numpy.org/)、[Janome](https://github.com/mocobeta/janome)、[Zig](https://ziglang.org/) 和 Windows .NET Framework。下载来源与校验值列在[依赖清单](src/downloads.tsv)。
 
 ## 使用与分享

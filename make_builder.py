@@ -13,7 +13,7 @@ with zipfile.ZipFile(arch,'w',compression=zipfile.ZIP_DEFLATED)as z:
   if f.is_file():z.write(f,'legal/'+f.name)
  z.write(root/'CREDITS.md','legal/CREDITS.md')
 compiler=Path(os.environ['WINDIR'])/'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-dest=dist/'Yozora-Builder-1.0.1-win-x64.exe'
+dest=dist/'Yozora-Builder-1.1.0-win-x64.exe'
 sp.run([str(compiler),'/nologo','/optimize+','/platform:x64','/codepage:65001','/target:exe',
  '/r:System.Windows.Forms.dll','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll',
  '/out:'+str(dest),'/resource:'+str(arch)+',Yozora.sources',str(root/'Bootstrap.cs')],check=True)

@@ -16,8 +16,9 @@ int main(){
  FILE*f=fopen("audit\\bounds.csv","w");
  fprintf(f,"record,mode,hit,panel,band,x,y,w,h,posX,posY,panelWidth,panelHeight,dx,dy,coverage,clearance,score\n");
  int errors=0;
- for(int m=0;m<6;m++){
-  translation=m<3;rubyMode=m%3;
+ for(int m=0;m<12;m++){
+  selectBook(m>=6);
+  translation=(m%6)<3;rubyMode=m%3;
   int total=0,touch=0,nospace=0,below=0,minroom=1000,farCount=0,worst=0,occluded=0,worstk=0,near60=0,noBand=0,arrow=0;
   long long all=0;
   for(int k=0;k<24015;k++){
@@ -56,7 +57,7 @@ int main(){
     if(overlap)occluded++;
     if(room<=0)touch++;
     minroom=min(minroom,room);
-    if(m==0||overlap||room<=0||score>=100000)fprintf(f,"%d,%d,%d,%u,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n",k,m,j,card->off,a.band,card->x,card->y,card->r-card->x,card->b-card->y,x,y,w,h,dx,dy,overlap,room,score);
+    if(m%6==0||overlap||room<=0||score>=100000)fprintf(f,"%d,%d,%d,%u,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n",k,m,j,card->off,a.band,card->x,card->y,card->r-card->x,card->b-card->y,x,y,w,h,dx,dy,overlap,room,score);
    }
   }
   printf("mode %d total %d max %d(k%d) avg %.2f near70 %d farCount230 %d below %d overlap %d illegal %d ruleTouch %d minClearance %d arrow %d noband %d\n",m,total,worst,worstk,(double)all/total,near60,farCount,below,occluded,nospace,touch,minroom,arrow,noBand);

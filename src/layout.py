@@ -13,12 +13,17 @@ D=Path("build");D.mkdir(exist_ok=True)
 ROWS=pickle.load(open('reading.pkl','rb'))
 N=len(ROWS)
 from quotes import SHOW_CN as TRANS,REAL,SHOW_JA,jp_view,printed
+if TC:
+ import traditional
+ TRANS,ROWS=traditional.steam_rows(ROWS,parse)
+ REAL={}
+ def printed(s):return s
 J_ORIG=text('og/script_text_ja.ctd')
 # The original engine expands bracket tokens through the shared GAIJI sheet.
 EXTERNAL={f'[{s}]':chr(0xe800+i) for i,s in enumerate(('heart','ageage','ansz','ingz','eywz','swel','onpu'))}
 GID={v:i for i,v in enumerate(EXTERNAL.values())}
 FONTINFO={}
-for L,ver in [('J','000'),('Z','020')]:
+for L,ver in [('J','000'),('Z','030' if TC else '020')]:
  c,_=ccit('og/Font'+ver+'001.ccit')
  d,coord=ccit('og/Font'+ver+'000.ccit')
  for ch,num in c.items():FONTINFO[L,ch]=[False,num,73]
@@ -44,10 +49,18 @@ for k0,k1 in REPRISE.items():
  assert ROWS[k0][0].strip('“”「」『』　 ')==ROWS[k1][0].strip('“”「」『』　 ')
 SINGLE-=REPRISE.keys()
 # Opening mark of the shared English nursery rhyme on the next line.
+if TC:
+ # English refrains use different punctuation, spacing and quote styles in ZT.
+ # Compare words before keeping the original single printed line.
+ for k,(source,_,(zh,spans),_) in enumerate(ROWS[:24015]):
+  words=re.findall('[A-Za-z]+',source)
+  if words and not spans and words==re.findall('[A-Za-z]+',zh) and not HAN.search(source+zh) and not re.search('[ぁ-ヶ]',source+zh):
+   if k not in REPRISE:SINGLE.add(k)
 assert ROWS[3023][0]=='“' and 3024 in SINGLE
 SINGLE.add(3023)
 import errata_ja
 def chant_translation(k):
+ if TC:return traditional.tc_chant(k,ROWS,REPRISE)
  if k in REPRISE:
   line=chant_translation(REPRISE[k])
   if k==5211:line+='軟'
@@ -64,7 +77,7 @@ def isroman(c):
 def typeface(L,c,variant):
  if c in GID:return 'J',c
  true=actual(L,c)
- if L=='J' or isroman(true):
+ if L=='J' or isroman(true) or (TC and true=='×'):
   if variant and (variant,true) in FONTINFO:return variant,true
   if ('J',true) in FONTINFO:return 'J',true
  return L,c
@@ -72,6 +85,9 @@ def typeface(L,c,variant):
 def sheet(L,half,p):
  if L in ('I','B'):f=Path('glyphs')/('FONT_ja_%s_%02d.bin'%('italic' if L=='I' else 'font3',p))
  elif L=='J':f=Path('glyphs')/('FONT_ja_H%02d.bin'%p if half else 'FONT_ja_%03d.bin'%p)
+ elif TC:
+  assert not half
+  return alpha(traditional.tc_sheet(p))
  else:return alpha(chinese_sheet(p+(1 if half else 3)))
  return alpha(f.read_bytes())
 @lru_cache(None)
@@ -303,10 +319,13 @@ SPLIT_PAIR={
 }
 from pauses12 import CUTS
 from paired_breaks import MORE_CUTS
-for key,(j,z) in (CUTS|MORE_CUTS).items():
- if key==12582:j+=1;z+=1
+if TC:
+ from tc_pairs import PAIRS
+ SPLIT_PAIR={}
+for key,(j,z) in (PAIRS if TC else CUTS|MORE_CUTS).items():
+ if key==12582 and not TC:j+=1;z+=1
  js=ROWS[key][0];zs=printed(ROWS[key][2][0])
- assert js[j-1] in '、？！。…!?」』' and zs[z-1] in '，、？！。…!?」』',(key,j,z)
+ assert js[j-1] in '、？！。…!?」』' and zs[z-1] in '，、？！。…!?」』─',(key,j,z)
  SPLIT_PAIR[key]=(js[:j],zs[:z])
 def paired_clauses(lines,key):
  sides=[]
@@ -332,7 +351,7 @@ def group_units(gr,chinese=False):
     if idx and k in (11485,11545,20723,20892):
      acc.append(Unit(ev.trigger,k,L,-1,0,EXTERNAL['[ageage]' if k==11545 else '[heart]']))
     us=list_units(k,L,ev.trigger)
-    if chinese and k==3023:
+    if chinese and k==3023 and not TC:
      # The next shared English line begins with the ellipsis.
      us=us[:1]
     if k==5465 and acc and not us[0].t.strip():us.pop(0)
@@ -347,7 +366,7 @@ def group_units(gr,chinese=False):
   n=len(lines)//2
   before,after=lines[:n],lines[n:]
   if all(a[0]=='J' and b[0]=='Z' and {u.key for u in a[1]}=={u.key for u in b[1]} for a,b in zip(before,after)):
-   if gr[0].trigger==4923:
+   if gr[0].trigger==4923 and not TC:
     # The Chinese clauses are distributed differently between the four Latin
     # lines. Change the soft breaks only, matching the original Japanese glosses.
     chars=[u for L,us in after for u in us if u.t.strip()]
@@ -372,7 +391,7 @@ def group_units(gr,chinese=False):
     if key==5255:
      # The last two glosses form the fifth clause of this chant.
      for lang,units in clauses[-2:]:
-      pos=49 if lang=='J' else 37
+      pos=49 if lang=='J' else ROWS[key][2][0].index('痛苦') if TC else 37
       cut=next(i for i,u in enumerate(units) if u.a==pos)
       assert units[cut].first()==('苦' if lang=='J' else '痛')
       new.append((lang,units[cut:]))
@@ -697,7 +716,7 @@ def run():
  print('sizes',sizes,'owner',len(allr),'keys',len(trig),'height',max(s[2] for s in stats),'outside',outside[:5],len(outside),'empty',empties[:10],'poor',len(poor),poor[:10])
  assert not outside
  print('total glyphs',sum(len(r.items) for r in allr.values()),'hits',sum(len(r.hits) for r in allr.values()))
- Path('line_edges.tsv').write_text('\n'.join('\t'.join(map(str,z))for z in report),'utf8')
- Path('layoutstats.tsv').write_text('\n'.join('\t'.join(map(str,s)) for s in stats),'utf8')
- pickle.dump((allr,trig,stats),open('layout.pkl','wb'),protocol=5)
+ Path(PREFIX+'line_edges.tsv').write_text('\n'.join('\t'.join(map(str,z))for z in report),'utf8')
+ Path(PREFIX+'layoutstats.tsv').write_text('\n'.join('\t'.join(map(str,s)) for s in stats),'utf8')
+ pickle.dump((allr,trig,stats),open(PREFIX+'layout.pkl','wb'),protocol=5)
 if __name__=='__main__':run()

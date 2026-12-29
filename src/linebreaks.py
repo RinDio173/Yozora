@@ -50,7 +50,9 @@ BREAKS={
 }
 ALWAYS={(7360,'Z'),(10414,'Z'),(11378,'Z'),(20414,'Z'),(20414,'J')}
 def sections(units,overflow):
+ from base import TC
  lang=units[0].lang
+ if TC and lang=='Z':return [units]
  result=[];start=0
  for i,u in enumerate(units):
   if not i or (not overflow and (u.key,lang) not in ALWAYS):continue

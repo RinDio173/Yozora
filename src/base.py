@@ -3,6 +3,9 @@ from pathlib import Path
 g=Path(os.environ['YZ_GAME'])
 a=Path(os.environ['YZ_CHS'])
 r=Path('reader')
+TC='--tc' in sys.argv[1:]
+PREFIX='tc-' if TC else ''
+CACHE='Yozora-TC.bin' if TC else 'Yozora.bin'
 def hfa(file):
  with file.open('rb') as f:
   magic,n=struct.unpack('<12sI',f.read(16))

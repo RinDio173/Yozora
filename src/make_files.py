@@ -90,7 +90,15 @@ def build(out='build',bar=208,nz=True,options=True):
  t,special=lines_for_patch(options,nz)
  assert all(v==u or v==('@r' if i in RIPPLE else '')+mark(i)+u for i,(v,u) in enumerate(zip(t,TRANS)))
  f=mkfonts(dict(hfa(g/'data00100.hfa')),special,bar)
+ from tc_archive import tc_fonts,tc_script
+ assert not TC
+ zt,flags=tc_script(t,TRANS)
+ tc_fonts(f,flags,pages()[0],RIPPLE)
  writehfa(Path(out)/'data00100.hfa',f)
- make_text(t,out)
+ scripts=dict(hfa(g/'data00200.hfa'))
+ for code,lines in [('zc',t),('zt',zt)]:
+  scripts['script_text_'+code+'.ctd']=pack('\r\n'.join(lines)+'\r\n')
+ writehfa(Path(out)/'data00200.hfa',scripts)
+ (Path(out)/'tc.flags').write_bytes(flags)
  print('done',out)
 if __name__=='__main__':build()

@@ -1,7 +1,7 @@
 /* The date / chapter and summary are one transparent layer on the bookmark
    menu. The small font here has a different ID pitch from the main text. */
 static int previewKey(const U32*src,int pitch){
- int key=0;
+ int key=0,tc=0,compact=0;
  for(int k=0;k<3;k++){
   int x=74+6*k;
   int digit=0;
@@ -11,15 +11,16 @@ static int previewKey(const U32*src,int pitch){
    if(a>36||a8(p[-3])||a8(p[3]))return -1;
    if(a&& (a<12||a8(p[1])<12||a8(p[-1])<12))return -1;
    if((i==0||i==7)&&!a)return -1;
-   if(i==6&&!!a!=(k==0))return -1;
+   if(i==6){if(!k&&!a)return -1;if(k==1)compact=!!a;if(k==2)tc=!!a;}
    if(i>0&&i<6&&a)digit|=1<<(i-1);
   }
   key=key*32+digit;
  }
- if(key>=24121||!rows[24134+key].count)return -1;
- return key;
+ int tagged=decodeTag(key,compact,tc);key=tagged&ID_MASK;
+ if(tagged<0||key>=24121||!rows[24134+key].count)return -1;
+ return tagged;
 }
-static int uploadPreview(IDirect3DDevice9*d,IDirect3DBaseTexture9*dst,const U32*src,int pitch,int key){
+static int paintPreview(IDirect3DDevice9*d,IDirect3DBaseTexture9*dst,const U32*src,int pitch,int key){
  const Row*r=reviewRow(key);
  int w=0,y1=0,y0=512;
  for(U32 j=0;j<r->count;j++){
@@ -63,4 +64,9 @@ static int uploadPreview(IDirect3DDevice9*d,IDirect3DBaseTexture9*dst,const U32*
   if(ok)note("bookmark %d\n",key);
  }
  IDirect3DTexture9_Release(tx);return ok;
+}
+static int uploadPreview(IDirect3DDevice9*d,IDirect3DBaseTexture9*dst,const U32*src,int pitch,int marked){
+ int prev=edition;selectBook(!!(marked&TC_BIT));
+ int ok=paintPreview(d,dst,src,pitch,marked&ID_MASK);
+ selectBook(prev);return ok;
 }

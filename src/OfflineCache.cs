@@ -52,10 +52,10 @@ internal sealed class OfflineCache {
         output=new BinaryWriter(file,Encoding.ASCII,true);
         report=progress;
     }
-    internal static void Restore(Stream input,Stream file,long total,string font,string script,Action<int> progress) {
+    internal static void Restore(Stream input,Stream file,long total,string font,string script,bool tc,Action<int> progress) {
         var cache=new OfflineCache(input,file,progress);
         cache.Header(total,font);
-        cache.Records(script);
+        cache.Records(script,tc);
         cache.Textures();
         cache.output.Write(Exact(cache.r,cache.tailSize));
         cache.output.Flush();
@@ -113,9 +113,9 @@ internal sealed class OfflineCache {
         }
         Check(pixelSize-offset<4&&litSize<=16000000);
     }
-    void Records(string script) {
+    void Records(string script,bool tc) {
         report(1);
-        var names=new[]{"script_text_ja.ctd","script_text_zc.ctd"};
+        var names=new[]{"script_text_ja.ctd",tc?"script_text_zt.ctd":"script_text_zc.ctd"};
         var data=LocalResources.Read(script,names,false);
         var lines=new string[2][];
         for(int j=0;j<2;j++){

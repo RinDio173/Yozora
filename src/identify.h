@@ -1,7 +1,7 @@
-/* Decode the three narrow ID cells at the start of each Simplified Chinese event.
+/* Decode the three narrow ID cells at the start of each marked Chinese event.
    Only recognize complete, geometrically valid patterns. The CPU source remains untouched. */
 enum { MAX_IDS=40 };
-typedef struct {int n,layer,alpha; U16 key[MAX_IDS];} Marks;
+typedef struct {int n,layer,alpha,tc; U16 key[MAX_IDS];} Marks;
 typedef struct {IDirect3DBaseTexture9*tex;Marks tags;int serial,width,height,view,paint;} Layer;
 static Layer slots[32];static int nextSlot;
 static Layer*findLayer(IDirect3DBaseTexture9*t,int create){
@@ -11,6 +11,16 @@ static Layer*findLayer(IDirect3DBaseTexture9*t,int create){
  Layer*s=&slots[nextSlot++%32];memset(s,0,sizeof(*s));s->tex=t;return s;
 }
 static inline int a8(U32 x){return x>>24;}
+enum { TC_BIT=0x8000, ID_MASK=0x7fff };
+/* 100 = SC, 101 = TC, 111 = compact TC bubbles. */
+static int decodeTag(int val,int compact,int tc){
+ if(compact){
+  int a=val>>10,b=(val>>5)&31,c=val&31;
+  if(!tc||a>7||b>9||c>9)return -1;
+  val=19667+100*a+10*b+c;
+ }else if(tc&&val>=19667&&val<=20466)return -1;
+ return val|(tc?TC_BIT:0);
+}
 static int readTag(const U32*b,int stride,int x,int y,int width,int*color,int*last){
  const U32*p=b+y*stride+x;int v=a8(*p);
  if(!v||v>48||a8(p[-1])<v/2||a8(p[1])<v/2)return -1;
@@ -18,12 +28,15 @@ static int readTag(const U32*b,int stride,int x,int y,int width,int*color,int*la
  if(a8(p[47*stride])<v/2||a8(p[47*stride])>48||a8(p[40*stride])<v/2||a8(p[40*stride])>48)return -1;
  if(a8(p[-stride])<v/2||a8(p[stride])<v/2||a8(p[47*stride+1])<v/2||a8(p[47*stride-1])<v/2)return -1;
  if(a8(p[3*stride])>v/2||a8(p[44*stride])>v/2||a8(p[51*stride])>v/2)return -1;
- int val=0;*color=(*p)&0xffffff;
+ int val=0,tc=0,compact=0;*color=(*p)&0xffffff;
  for(int k=0;k<3;k++){
   const U32*q=p+(k==0?0:k==1?7:15);
   int a=a8(*q);if(a==0){if(k!=0&&a8(p[40*stride])&&a8(p[-stride+1])&&v>=2)return -2;return -1;}
   if(a>48||a8(q[47*stride])<a/2||a8(q[47*stride])>48||a8(q[-4*stride])||a8(q[45*stride]))return -1;
-  if((k&&a8(q[40*stride])>a/3)||a8(q[3*stride])>a/2)return -1;
+  int flag=a8(q[40*stride]);
+  if(flag>49||a8(q[3*stride])>a/2)return -1;
+  if(k==1)compact=flag*2>=a;
+  if(k==2)tc=flag*2>=a;
   int digit=0;
   for(int i=1;i<6;i++){
    int dy=(27*i+2)/4;int z=a8(q[stride*dy]);
@@ -33,7 +46,7 @@ static int readTag(const U32*b,int stride,int x,int y,int width,int*color,int*la
   }
   val=val*32+digit;*last=a;
  }
- return val;
+ return decodeTag(val,compact,tc);
 }
 static Marks scanTags(const U32*buf,int stride,int width,int height){
  Marks m={.alpha=255};
@@ -44,7 +57,11 @@ static Marks scanTags(const U32*buf,int stride,int width,int height){
    if(!p[x]||a8(p[x])>48||a8(p[x])<2||!p[x+1])continue;
    int c=0,last=0,id=readTag(buf,stride,x,y,width,&c,&last);
    if(id==-2){foundPart++;continue;}
-   if(id<0||id>=24134||!rows[id].count)continue;
+   if(id<0)continue;
+   int tc=!!(id&TC_BIT);id&=ID_MASK;
+   if(id>=24134||!rows[id].count)continue;
+   if(m.n&&m.tc!=tc)continue;
+   m.tc=tc;
    if(height==405&&(id<19667||id>20466))continue;
    if(!m.n)m.layer=!c?EDGE:((c&255)>219||(c>>8&255)>219||(c>>16)>219)?FILL:FULL;
    if(!m.n || m.key[m.n-1]!=id){

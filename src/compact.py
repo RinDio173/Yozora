@@ -17,5 +17,5 @@ def compact():
   rec=r[src];r[alt]=Record(alt,rec.page,rec.items,rec.hits,rec.cursor,rec.stmt)
  print('history',len(r),sizes,len(out),out[:4])
  assert not out
- pickle.dump(r,open('compact.pkl','wb'),protocol=5)
+ pickle.dump(r,open(PREFIX+'compact.pkl','wb'),protocol=5)
 if __name__=='__main__':compact()

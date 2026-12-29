@@ -23,6 +23,6 @@ def generate():
    rec=records[k]
    records[alt]=Record(alt,rec.page,rec.items,[],rec.cursor,rec.stmt,rec.bands,rec.bases)
   print(folder,len(records),sum(len(r.items)for r in records.values()),sizes,flush=True)
-  pickle.dump(records,open(folder+'.pkl','wb'),protocol=5)
- Path('chinese_edges.tsv').write_text('\n'.join('\t'.join(map(str,z))for z in report),'utf8')
+  pickle.dump(records,open(PREFIX+folder+'.pkl','wb'),protocol=5)
+ Path(PREFIX+'chinese_edges.tsv').write_text('\n'.join('\t'.join(map(str,z))for z in report),'utf8')
 if __name__=='__main__':generate()
